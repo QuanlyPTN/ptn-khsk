@@ -30,6 +30,7 @@
     QR5: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', QR6: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18"/><path d="M9 12h.01M15 12h.01"/>',
     QR7: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', QR8: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6M9 15h6"/>',
     phong_toi: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/><path d="M9 20h6"/>',
+    noi_quy: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/>',
     mau: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
     'GV-BH': '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
     'GV-SC': '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
@@ -96,6 +97,8 @@
       catch (e) { throw new Error(navigator.onLine === false ? 'Không có kết nối mạng' : 'Không kết nối được máy chủ, thử lại sau ít phút'); }
       j = await r.json();
     }
+    // gửi đơn / hồ sơ mà còn tài liệu nội quy bắt buộc chưa xác nhận: mở hộp đọc – xác nhận, xong thì gửi lại (dữ liệu đơn giữ nguyên)
+    if (!j.ok && j.code === 'NQ_CHUA_XN' && /^ck_gui_(don|hs)$/.test(act) && !(data || {}).__nq && await hopXacNhanNQ()) return api(act, Object.assign({}, data, { __nq: 1 }));
     if (!j.ok) { const e = new Error(j.err || 'Lỗi máy chủ'); e.code = j.code; throw e; }
     return j.r;
   }
@@ -230,17 +233,19 @@
     const du = duMa(), nhom1 = du ? Object.keys(QR_TEN).filter(q => QR_GV.indexOf(q) < 0) : [];
     let h = luuYApp(1) + '<div class="card prof"><div class="av">' + esc((p.ho_ten || '?').trim().split(' ').pop().charAt(0)) + '</div><div class="i"><b>' + esc(p.ho_ten) + '</b><span>' + esc([p.ma_so, ngGui().doi_tuong, p.lop].filter(Boolean).join(' · ')) +
       '</span></div><a class="lnk" href="#/ho-so">Thông tin</a></div>' +
-      theGioLamViec() + '<div id="tb-moi"></div><div id="tb"></div>' +
+      theGioLamViec() + '<div id="tb-moi"></div><div id="nq-nhac"></div><div id="tb"></div>' +
       (nhom1.length ? '<div class="tieu-de-nhom">Đăng ký – biểu mẫu</div><div class="grid">' + nhom1.map(oQR).join('') + '</div>' : '') +
       (du ? '<div class="tieu-de-nhom">Giảng viên – thiết bị</div><div class="grid">' + QR_GV.map(oQR).join('') : '<div class="hide">') +
       (du ? Object.keys(GV().LOAI).filter(q => !GV().LOAI[q].ngung).map(q => '<a class="tile" href="#/' + q + '">' + bieu(q) + '<span class="qv">' + q + '</span>' + esc(GV().LOAI[q].ten) + '</a>').join('') +
       '<a class="tile" href="#/DT">' + bieu('DT') + '<span class="qv">DT</span>Dự trù hóa chất môn học<span class="note" style="font-size:12px">Nhập bằng mã PTN cấp</span></a>' : '') +
       '</div><div class="tieu-de-nhom">Tiện ích</div><div class="grid"><a class="tile t2" href="#/don-cua-toi">' + bieu('cua_toi') + '<span><b>Đơn của tôi</b><br><span class="note" id="dem-don">Trạng thái các đơn đã gửi</span></span></a>' +
       '<a class="tile t2" href="#/bieu-mau">' + bieu('mau') + '<span><b>Biểu mẫu PTN</b><br><span class="note">Mẫu đơn, phiếu trống</span></span></a>' +
+      '<a class="tile t2" href="#/noi-quy">' + bieu('noi_quy') + '<span><b>Nội quy – quy định</b><br><span class="note">' + (S.nqCho ? '<b style="color:var(--bad,#B42318)">' + S.nqCho + ' tài liệu cần xác nhận</b>' : 'Quy định PTN, an toàn – PCCC') + '</span></span></a>' +
       (ngGui().doi_tuong === 'Giảng viên' ? '<a class="tile t2" href="#/phong-toi">' + bieu('phong_toi') + '<span><b>Thiết bị phòng tôi quản lý</b><br><span class="note">Danh sách, file in / Excel, kiểm kê</span></span></a>' : '') + '</div>' +
       (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? '' : '<div class="card note" style="margin-top:14px"><b>Cài như ứng dụng:</b> iPhone (Safari): bấm Chia sẻ → <i>Thêm vào MH chính</i>. Android (Chrome): bấm ⋮ → <i>Thêm vào màn hình chính</i>.</div>') +
       '<p class="note" style="text-align:center;margin-top:18px"><a href="' + (DEMO ? 'quan-ly/chay-thu.html' : 'quan-ly/') + '">Cán bộ PTN đăng nhập</a></p>';
     M(h); veDongTB();
+    if (S.nqCho && $('nq-nhac')) $('nq-nhac').innerHTML = '<div class="warn">📘 Cần đọc và xác nhận <b>' + S.nqCho + '</b> tài liệu bắt buộc (nội quy, an toàn PTN) trước khi gửi đơn. <a href="#/noi-quy"><b>Đọc ngay ›</b></a></div>';
     if ($('b-an-luu-y')) $('b-an-luu-y').onclick = () => { ghi('khsk_an_luu_y_app', true); $('luu-y-app').remove(); };
     try {
       const dm = await danhMuc(true);
@@ -307,7 +312,7 @@
   async function dongBoNguoi() {
     if (S.ndXong && Date.now() - (S.ndLuc || 0) < 20000) return S.nd; // lấy lại sau 20 giây: thông báo mới, PTN vừa duyệt sửa thông tin
     const r = await api('ck_nguoi_dung', { khoa: may().khoa });
-    S.nd = r.nd; S.yc = r.yeu_cau || []; S.tb = r.thong_bao || []; S.ndXong = true; S.ndLuc = Date.now(); capChuong(); veDongTB();
+    S.nd = r.nd; S.yc = r.yeu_cau || []; S.tb = r.thong_bao || []; S.nqCho = r.nq_cho || 0; S.ndXong = true; S.ndLuc = Date.now(); capChuong(); veDongTB();
     if (r.nd) { ghi('khsk_ho_so', tuMayChu(r.nd)); S.hs = null; }
     return r.nd;
   }
@@ -995,6 +1000,63 @@
     };
   }
 
+  // ---------------- Nội quy – quy định (PTN tải ở trang quản lý; tài liệu bắt buộc: xác nhận đã đọc trước khi gửi đơn) ----------------
+  const kbNQ = (n) => (n = +n || 0) >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const daMoNQ = () => (S.nqMo = S.nqMo || {}); // tài liệu đã mở trong lần dùng này (mở rồi mới được tích xác nhận)
+  async function moTepNQ(id, nut) {
+    const cu = nut ? nut.textContent : ''; if (nut) { nut.disabled = true; nut.textContent = 'Đang tải…'; }
+    try {
+      const f = await api('ck_nq_tep', { id }), nh = atob(f.b64), u8 = new Uint8Array(nh.length);
+      for (let i = 0; i < nh.length; i++) u8[i] = nh.charCodeAt(i);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u8], { type: f.mime || 'application/octet-stream' })); a.download = f.ten; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } finally { if (nut) { nut.disabled = false; nut.textContent = cu; } }
+  }
+  const theNQ = (d) => '<div class="card"><div class="dong-don"><span><b>📘 ' + esc(d.ten) + '</b></span><span>' + (d.bat_buoc ? '<span class="tag t-bad">Bắt buộc</span> ' : '') +
+      (String(d.cap_nhat || '').slice(0, 10) >= ngayTruoc(14) ? '<span class="tag t-info">Mới</span>' : '') + '</span></div>' + (d.mo_ta ? '<div class="note">' + esc(d.mo_ta) + '</div>' : '') +
+    '<div class="note">' + [d.hieu_luc ? 'Hiệu lực từ ' + ngayVN(d.hieu_luc) : '', 'phiên bản ' + d.phien_ban, 'cập nhật ' + ngayVN(d.cap_nhat || d.tao)].filter(Boolean).join(' · ') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="nho" data-xem="' + esc(d.tep.id) + '" data-nq="' + esc(d.id) + '">📄 Xem / tải (' + kbNQ(d.tep.kich_thuoc) + ')</button>' +
+      (d.tep_goc ? '<button type="button" class="nho o" data-xem="' + esc(d.tep_goc.id) + '" data-nq="' + esc(d.id) + '">📝 Bản gốc (' + kbNQ(d.tep_goc.kich_thuoc) + ')</button>' : '') + '</div>' +
+    (d.cho_xn ? '<label class="opt"><input type="checkbox" data-xn="' + esc(d.id) + '"' + (daMoNQ()[d.id] ? '' : ' disabled') + '><span>Tôi đã đọc và cam kết thực hiện tài liệu này</span></label>' +
+      '<div class="note" data-goi-y="' + esc(d.id) + '">' + (daMoNQ()[d.id] ? '' : 'Bấm "Xem / tải" để mở tài liệu trước khi xác nhận.') + '</div><button type="button" class="btn" data-gui-xn="' + esc(d.id) + '" disabled>Xác nhận</button>'
+      : d.da_xn ? '<div class="note" style="color:#1B7A3D;font-weight:600">✓ Đã xác nhận đọc ' + esc(ngayVN(d.da_xn)) + '</div>' : '') + '</div>';
+  async function trangNoiQuy() {
+    $('hb').classList.remove('hide'); nutLui(true);
+    M('<div class="spin"></div>');
+    const ds = await api('ck_noi_quy', { khoa: may().khoa }), cho = ds.filter(d => d.cho_xn), nhom = ds.map(d => d.nhom).filter((g, i, a) => a.indexOf(g) === i);
+    M('<h2>Nội quy – quy định</h2><p class="note">Quy định, nội quy và hướng dẫn an toàn của phòng thí nghiệm. Bấm <b>Xem / tải</b> để mở tài liệu (PDF mở được trên điện thoại).</p>' +
+      (cho.length ? '<div class="warn">📘 Có <b>' + cho.length + '</b> tài liệu <b>bắt buộc</b> cần đọc và xác nhận trước khi gửi đơn: mở từng tài liệu, đọc kỹ rồi tích <b>Tôi đã đọc và cam kết thực hiện</b> → <b>Xác nhận</b>.</div>' : '') +
+      (ds.length ? nhom.map(g => '<div class="tieu-de-nhom">' + esc(g) + '</div>' + ds.filter(d => d.nhom === g).map(theNQ).join('')).join('') : '<div class="card note">PTN chưa đăng tài liệu nào.</div>') +
+      '<a class="btn o" href="#/">Về trang chủ</a>');
+    const ganXn = (id) => { const c = document.querySelector('[data-xn="' + id + '"]'), n = document.querySelector('[data-gui-xn="' + id + '"]'); if (c && n) n.disabled = !c.checked; };
+    document.querySelectorAll('[data-xem]').forEach(b => { b.onclick = async () => {
+      try { await moTepNQ(b.dataset.xem, b); } catch (e) { return toast(e.message, true); }
+      daMoNQ()[b.dataset.nq] = 1; const c = document.querySelector('[data-xn="' + b.dataset.nq + '"]'), g = document.querySelector('[data-goi-y="' + b.dataset.nq + '"]');
+      if (c) c.disabled = false; if (g) g.textContent = ''; }; });
+    document.querySelectorAll('[data-xn]').forEach(c => { c.onchange = () => ganXn(c.dataset.xn); });
+    document.querySelectorAll('[data-gui-xn]').forEach(n => { n.onclick = async () => { n.disabled = true;
+      try { await api('ck_nq_xn', { khoa: may().khoa, ids: [n.dataset.guiXn] }); S.ndLuc = 0; toast('Đã xác nhận – cảm ơn bạn'); trangNoiQuy(); } catch (e) { toast(e.message, true); n.disabled = false; } }; });
+  }
+  // hộp đọc – xác nhận khi gửi đơn bị chặn (NQ_CHUA_XN): trả true khi đã xác nhận đủ → api() gửi lại đơn
+  async function hopXacNhanNQ() {
+    let ds; try { ds = (await api('ck_noi_quy', { khoa: may().khoa })).filter(d => d.cho_xn); } catch (e) { return false; }
+    if (!ds.length) return false;
+    return new Promise(ok => {
+      document.body.insertAdjacentHTML('beforeend', '<div class="noi-tb" id="hop-nq"><div><h3 style="margin-top:0">📘 Đọc và xác nhận trước khi gửi</h3><p class="note">PTN yêu cầu đọc các tài liệu dưới đây trước khi gửi đơn. Bấm từng tài liệu để mở, đọc kỹ rồi tích ô xác nhận.</p>' +
+        ds.map(d => '<div class="dong-don"><span>' + esc(d.ten) + '</span><button type="button" class="nho" data-xem-nq="' + esc(d.tep.id) + '" data-nq="' + esc(d.id) + '">' + (daMoNQ()[d.id] ? '✓ Đã mở' : '📄 Xem') + '</button></div>').join('') +
+        '<label class="opt"><input type="checkbox" id="nq-cam-ket"><span>Tôi đã đọc và cam kết thực hiện các tài liệu trên</span></label><div class="note" id="nq-goi-y"></div><div id="nq-err" class="err"></div>' +
+        '<button type="button" class="btn" id="nq-ok" style="width:100%">Xác nhận và gửi</button><button type="button" class="btn o" id="nq-huy" style="width:100%;margin-top:6px">Để sau</button></div></div>');
+      const h = $('hop-nq'), xong = (v) => { h.remove(); ok(v); };
+      const kt = () => { const du = ds.every(d => daMoNQ()[d.id]); $('nq-cam-ket').disabled = !du; if (!du) $('nq-cam-ket').checked = false;
+        $('nq-goi-y').textContent = du ? '' : 'Mở từng tài liệu trước khi xác nhận.'; $('nq-ok').disabled = !(du && $('nq-cam-ket').checked); };
+      h.querySelectorAll('[data-xem-nq]').forEach(b => { b.onclick = async () => { try { await moTepNQ(b.dataset.xemNq, b); } catch (e) { $('nq-err').textContent = e.message; return; } daMoNQ()[b.dataset.nq] = 1; b.textContent = '✓ Đã mở'; kt(); }; });
+      $('nq-cam-ket').onchange = kt; $('nq-huy').onclick = () => xong(false);
+      $('nq-ok').onclick = async (e) => { e.target.disabled = true;
+        try { await api('ck_nq_xn', { khoa: may().khoa, ids: ds.map(d => d.id) }); S.ndLuc = 0; xong(true); } catch (er) { $('nq-err').textContent = er.message; e.target.disabled = false; } };
+      kt();
+    });
+  }
+
   // ---------------- Biểu mẫu PTN ----------------
   function trangBieuMau() {
     $('hb').classList.remove('hide'); nutLui(true);
@@ -1091,6 +1153,7 @@
       if (p[0] === 'phong-toi') return await trangPhongToi();
       if (p[0] === 'kiem-ke') return await trangKiemKe(decodeURIComponent(p[1] || '').toUpperCase());
       if (p[0] === 'bieu-mau') return trangBieuMau();
+      if (p[0] === 'noi-quy') return await trangNoiQuy();
       if (p[0] === 'thong-bao') return trangThongBao();
       return await trangChu();
     } catch (e) { M('<div class="warn">' + esc(e.message) + '</div><a class="btn o" href="#/">Về trang chủ</a>'); }
