@@ -408,21 +408,33 @@
     };
   }
 
+  // Đổi tên / quy cách / ĐVT một dòng dụng cụ (thay dụng cụ SV đăng ký không có hoặc sai quy cách); gui(v) gọi máy chủ
+  function hopDoiTenDC(d, gui) {
+    if (!d) return;
+    moHop('<h2>Đổi tên dụng cụ</h2><p class="note">Đang ghi: <b>' + esc(d.ten) + '</b>' + ((d.nsx || d.quy_cach) ? ' – ' + esc(d.nsx || d.quy_cach) : '') + (d.dvt ? ' (' + esc(d.dvt) + ')' : '') +
+      '. Dụng cụ không có hoặc không đúng quy cách thì ghi dụng cụ thay thế; số lượng giữ nguyên, thay đổi được lưu vết.</p><form id="f-dt"><div class="form-grid">' +
+      o('ten', 'Tên dụng cụ', { v: d.ten, req: 1, full: 1 }) + o('nsx', 'Quy cách / NSX', { v: d.nsx != null ? d.nsx : d.quy_cach || '' }) + o('dvt', 'ĐVT', { v: d.dvt || '' }) + o('ly_do', 'Lý do (không bắt buộc)', { full: 1 }) +
+      '</div><div class="modal-foot"><button type="button" class="btn o" data-dong>Hủy</button><button class="btn">Lưu</button></div></form>');
+    $('f-dt').onsubmit = async (e) => { e.preventDefault(); await chay(e.submitter, () => gui(giaTri(e.target))); toast('Đã đổi tên – ghi vào lịch sử'); dongHop(); dieuHuong(); };
+  }
+  const nutDoiTen = (k) => ' <button type="button" class="btn o sm" data-doi-ten="' + esc(k) + '" title="Đổi tên / quy cách – thay dụng cụ khác">✎</button>';
   // Dụng cụ của hồ sơ: sửa SL đăng ký / đã mượn / mượn thêm / đã trả ngay trên bảng (lưu vết người sửa, số cũ → mới)
   function veDungCuHS(x, box, choSua) {
     const so = (v) => v === '' || v == null ? '' : Math.round(+v * 1000) / 1000, bb = x.bb_ct;
     const o2 = (id, k, v) => choSua ? '<input class="o-sua" type="number" step="any" min="0" inputmode="decimal" data-d="' + esc(id) + '" data-k="' + k + '" value="' + esc(so(v)) + '" data-goc="' + esc(so(v)) + '" style="width:80px">' : fmt(v);
-    const lichSu = bb ? bb.cap_phat.filter(c => /^sua_|^ban_giao|^bo_sung|^tra/.test(c.loai)) : x.xu_ly.filter(l => /SL đăng ký/.test(l.hd));
+    const lichSu = bb ? bb.cap_phat.filter(c => /^sua_|^ban_giao|^bo_sung|^tra|^doi_ten/.test(c.loai)) : x.xu_ly.filter(l => /SL đăng ký|Đổi tên dụng cụ/.test(l.hd));
     box.innerHTML = '<div class="btns" style="justify-content:space-between"><h2 style="margin:0">Dụng cụ' + (x.bb ? ' – biên bản <a href="#/bien-ban/' + encodeURIComponent(x.bb) + '">' + esc(x.bb) + '</a>' : ' đăng ký') + '</h2>' +
       (choSua ? '<span class="note">Sửa trực tiếp rồi bấm Lưu – mọi thay đổi được lưu vết.</span>' : '') + '</div><div class="tbl-wrap"><table class="bb-sua"><thead><tr><th>Tên</th><th>SL đăng ký</th>' + (bb ? '<th>Đã mượn</th><th>Mượn thêm (QR8)</th><th>Đã trả</th><th class="num">Còn nợ</th>' : '') + '</tr></thead><tbody>' +
       (bb ? bb.dong.map(d => { const no = (+d.ban_giao || 0) + (+d.bo_sung || 0) - (+d.tra || 0);
-        return '<tr><td>' + esc(d.ten) + (d.nsx ? ' <span class="note">' + esc(d.nsx) + '</span>' : '') + ' <span class="note">' + esc(d.dvt) + '</span></td><td>' + o2(d.id, 'ke_hoach', d.ke_hoach) + '</td><td>' + o2(d.id, 'ban_giao', d.ban_giao) + '</td><td>' + o2(d.id, 'bo_sung', d.bo_sung) + '</td><td>' + o2(d.id, 'tra', d.tra) + '</td><td class="num">' + (no > 0 ? '<b style="color:var(--bad)">' + fmt(no) + '</b>' : '') + '</td></tr>'; }).join('')
-        : x.dung_cu.map((d, i) => '<tr><td>' + esc(d.ten) + (d.quy_cach ? ' <span class="note">' + esc(d.quy_cach) + '</span>' : '') + ' <span class="note">' + esc(d.dvt || '') + '</span></td><td>' + o2(i, 'sl', d.sl) + '</td></tr>').join('')) + '</tbody></table></div>' +
+        return '<tr><td>' + esc(d.ten) + (d.nsx ? ' <span class="note">' + esc(d.nsx) + '</span>' : '') + ' <span class="note">' + esc(d.dvt) + '</span>' + (choSua ? nutDoiTen(d.id) : '') + '</td><td>' + o2(d.id, 'ke_hoach', d.ke_hoach) + '</td><td>' + o2(d.id, 'ban_giao', d.ban_giao) + '</td><td>' + o2(d.id, 'bo_sung', d.bo_sung) + '</td><td>' + o2(d.id, 'tra', d.tra) + '</td><td class="num">' + (no > 0 ? '<b style="color:var(--bad)">' + fmt(no) + '</b>' : '') + '</td></tr>'; }).join('')
+        : x.dung_cu.map((d, i) => '<tr><td>' + esc(d.ten) + (d.quy_cach ? ' <span class="note">' + esc(d.quy_cach) + '</span>' : '') + ' <span class="note">' + esc(d.dvt || '') + '</span>' + (choSua ? nutDoiTen(i) : '') + '</td><td>' + o2(i, 'sl', d.sl) + '</td></tr>').join('')) + '</tbody></table></div>' +
       (choSua ? '<div class="btns hide" id="luu-dc" style="margin-top:8px"><span class="note" id="so-dc"></span><input type="text" id="ly-dc" placeholder="Lý do (không bắt buộc)" style="flex:1"><button class="btn sm" id="b-luu-dc">Lưu thay đổi</button><button class="btn o sm" id="b-bo-dc">Bỏ</button></div>' : '') +
-      '<h2 style="margin-top:12px">Lịch sử chỉnh sửa số lượng (' + lichSu.length + ')</h2>' + (lichSu.length ? '<div style="max-height:200px;overflow:auto">' + lichSu.map(c => bb
+      '<h2 style="margin-top:12px">Lịch sử chỉnh sửa (' + lichSu.length + ')</h2>' + (lichSu.length ? '<div style="max-height:200px;overflow:auto">' + lichSu.map(c => bb
         ? '<div class="note" style="padding:2px 0"><b>' + esc(TEN_CP[c.loai] || c.loai) + '</b> · ' + esc((bb.dong.find(y => y.id === c.dong) || {}).ten || '') + ' · ' + esc(c.ghi_chu || fmt(c.sl)) + '<br>' + esc(ngayVN(c.tao) + ' · ' + c.nguoi + ' · ' + c.nguon) + '</div>'
         : '<div class="note" style="padding:2px 0"><b>' + esc(c.hd) + '</b> · ' + esc(c.nd) + '<br>' + esc(ngayVN(c.tg) + ' · ' + c.nguoi) + '</div>').join('') + '</div>' : '<div class="note">Chưa có chỉnh sửa.</div>');
     if (!choSua) return;
+    box.querySelectorAll('[data-doi-ten]').forEach(b => { const k = b.dataset.doiTen; b.onclick = () => hopDoiTenDC(bb ? bb.dong.find(d => d.id === k) : x.dung_cu[+k],
+      (v) => bb ? api('bb_doi_ten', Object.assign({ id: x.bb, dong: k }, v)) : api('hs_xu_ly', { id: x.id, hd: 'doi_ten_dc', i: +k, ten: v.ten, quy_cach: v.nsx, dvt: v.dvt, ghi_chu: v.ly_do })); });
     const doi = () => [...box.querySelectorAll('.o-sua')].filter(i => i.value.trim() !== i.dataset.goc);
     box.addEventListener('input', () => { const n = doi().length; $('luu-dc').classList.toggle('hide', !n); $('so-dc').textContent = n + ' ô đã sửa'; box.querySelectorAll('.o-sua').forEach(i => i.classList.toggle('da-sua', i.value.trim() !== i.dataset.goc)); });
     $('b-bo-dc').onclick = () => dieuHuong();
@@ -1335,7 +1347,7 @@
   };
   const nhomCuaBB = (b) => b.nhanh === 'KLTN – NCKH' ? 'kltn' : b.loai === 'HC' ? 'hc' : 'dc';
   const MAU_BB = { 'Đã tạo': 't-gray', 'Đang soạn': 't-warn', 'Đã giao': 't-info', 'Đã ký': 't-ok', 'Đã quyết toán': 't-ok' };
-  const TEN_CP = { ban_giao: 'Bàn giao', bo_sung: 'Bổ sung / mượn thêm', tra: 'Trả', sua_ke_hoach: 'Sửa SL dự trù / đăng ký', sua_ban_giao: 'Sửa bàn giao', sua_bo_sung: 'Sửa bổ sung', sua_tra: 'Sửa trả', sua_ghi_chu: 'Sửa ghi chú' };
+  const TEN_CP = { ban_giao: 'Bàn giao', bo_sung: 'Bổ sung / mượn thêm', tra: 'Trả', sua_ke_hoach: 'Sửa SL dự trù / đăng ký', sua_ban_giao: 'Sửa bàn giao', sua_bo_sung: 'Sửa bổ sung', sua_tra: 'Sửa trả', sua_ghi_chu: 'Sửa ghi chú', doi_ten: 'Đổi tên / quy cách' };
   async function anhQR(text) { try { const QR = await napQR(), q = QR(0, 'M'); q.addData(text); q.make(); return { dataUrl: q.createDataURL(4, 1) }; } catch (e) { return null; } }
   async function moInBB(dsId) {
     const kq = await bbTheoMau({ ids: dsId }, { mau: true }, dsId.length === 1 ? 'BBBG ' + dsId[0] : 'BBBG ' + dsId.length + ' bien ban ' + homNay());
@@ -1485,13 +1497,14 @@
     let nhomDong = '';
     r.dong.forEach(d => {
       if (d.nhom && d.nhom !== nhomDong && r.dong.some(x => x.nhom !== d.nhom)) { nhomDong = d.nhom; h += '<tr><td colspan="' + (kltn ? 10 : 11) + '" class="nhom-dong">' + esc(d.nhom) + '</td></tr>'; }
-      h += '<tr data-dong-id="' + esc(d.id) + '"' + (d.canh_bao ? ' class="canh-bao"' : '') + '><td>' + esc(d.stt) + '</td><td>' + esc(d.ten) + (d.kiem_soat ? ' <span class="tag t-bad">kiểm soát</span>' : '') + (d.canh_bao ? '<div><span class="tag t-warn">⚠ ' + esc(d.canh_bao) + '</span> <span class="note">' + esc(d.nguon) + '</span></div>' : '') + '</td>' +
+      h += '<tr data-dong-id="' + esc(d.id) + '"' + (d.canh_bao ? ' class="canh-bao"' : '') + '><td>' + esc(d.stt) + '</td><td>' + esc(d.ten) + (dc && kltn ? nutDoiTen(d.id) : '') + (d.kiem_soat ? ' <span class="tag t-bad">kiểm soát</span>' : '') + (d.canh_bao ? '<div><span class="tag t-warn">⚠ ' + esc(d.canh_bao) + '</span> <span class="note">' + esc(d.nguon) + '</span></div>' : '') + '</td>' +
         '<td class="mono">' + esc(dc ? d.nsx : d.ma_vt || '') + '</td><td>' + esc(d.dvt) + '</td>' + (kltn ? '' : '<td class="num">' + fmt(d.dm) + '</td>') +
         '<td class="num">' + (suaDK ? o2(d, 'ke_hoach', '78px') : fmt(d.ke_hoach)) + '</td><td>' + o2(d, 'ban_giao', '88px') + '</td><td>' + o2(d, 'bo_sung', '80px') + '</td><td>' + o2(d, 'tra', '76px') + '</td>' +
         (dc ? '<td class="num">' + (no(d) > 0 ? '<b style="color:var(--bad)">' + fmt(no(d)) + '</b>' : '') + '</td>' : '') + '<td>' + o2(d, 'ghi_chu', '100%') + '</td></tr>';
     });
     h += '</tbody></table></div></div><div class="luu-thanh hide" id="luu-thanh"><span id="so-doi"></span><input type="text" id="ly-do" placeholder="Người nhận / lý do (không bắt buộc)"><button class="btn" id="b-luu">Lưu thay đổi</button><button class="btn o" id="b-huy">Bỏ</button></div>';
     nd.innerHTML = h;
+    nd.querySelectorAll('[data-doi-ten]').forEach(n => { n.onclick = () => hopDoiTenDC(r.dong.find(d => d.id === n.dataset.doiTen), (v) => api('bb_doi_ten', Object.assign({ id, dong: n.dataset.doiTen }, v))); });
     const doi = () => [...nd.querySelectorAll('.o-sua')].filter(i => i.value.trim() !== i.dataset.goc);
     const capNhat = () => { const n = doi().length; $('luu-thanh').classList.toggle('hide', !n); $('so-doi').textContent = n + ' ô đã sửa chưa lưu'; nd.querySelectorAll('.o-sua').forEach(i => i.classList.toggle('da-sua', i.value.trim() !== i.dataset.goc)); };
     nd.addEventListener('input', (e) => { if (e.target.classList.contains('o-sua')) capNhat(); });
