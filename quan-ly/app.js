@@ -616,14 +616,18 @@
     const g = {}; ds.forEach(l => { const k = l.mon || '~' + l.ten_mon; (g[k] = g[k] || []).push(l); });
     const ks = Object.keys(g).sort((a, b) => tenM(a).localeCompare(tenM(b), 'vi'));
     const ngay = (a) => { const bd = a.map(l => l.bat_dau).filter(Boolean).sort(), kt = a.map(l => l.ket_thuc).filter(Boolean).sort(); return bd.length ? ngayVN(bd[0]) + ' → ' + ngayVN(kt[kt.length - 1] || '') : ''; };
-    return '<p class="note"><b>' + ks.length + '</b> môn thực hành · <b>' + new Set(ds.map(l => l.ma_lhp)).size + '</b> lớp học phần · <b>' + soNhom(ds) + '</b> nhóm · ' + ds.length + ' dòng lịch · ' + siSo(ds) + ' lượt SV' +
+    const tienTo = {}; ds.forEach(l => String(l.lop || '').split(/[,;\s]+/).forEach(x => { const m = x.toUpperCase().match(/^[A-ZĐ]{2,}/); if (m) (tienTo[m[0]] = tienTo[m[0]] || new Set()).add(x.toUpperCase()); }));
+    const tt = Object.keys(tienTo).sort();
+    return '<div class="tools" style="margin-bottom:6px"><input type="search" id="tkb-q" placeholder="🔍 Lọc: gõ đầu mã lớp (DHTP, DHSH, CHSH…), mã LHP, tên môn, giảng viên" style="flex:1;min-width:280px"><span class="note" id="tkb-dem"></span></div>' +
+      (tt.length > 1 ? '<div class="btns" style="margin-bottom:8px"><span class="note">Lọc nhanh theo lớp:</span>' + tt.map(t => '<button type="button" class="btn o sm" data-tt="' + esc(t) + '" title="' + esc([...tienTo[t]].sort().join(', ')) + '">' + esc(t) + ' (' + tienTo[t].size + ' lớp)</button>').join('') + '</div>' : '') +
+      '<p class="note"><b>' + ks.length + '</b> môn thực hành · <b>' + new Set(ds.map(l => l.ma_lhp)).size + '</b> lớp học phần · <b>' + soNhom(ds) + '</b> nhóm · ' + ds.length + ' dòng lịch · ' + siSo(ds) + ' lượt SV' +
       ' <button class="btn o sm" id="b-mo-mon" style="margin-left:8px">Mở tất cả các môn</button></p><div class="tbl-wrap"><table class="tkb-mon"><thead><tr><th style="width:24px"></th><th>Môn thực hành</th><th class="num">Lớp HP</th><th class="num">Nhóm</th><th>Lớp</th><th class="num">Sĩ số</th><th>Giảng viên</th><th>Phòng</th><th>Thời gian</th></tr></thead>' +
       ks.map(k => { const a = g[k].slice().sort((x, y) => (x.ma_lhp + x.nhom + x.bat_dau).localeCompare(y.ma_lhp + y.nhom + y.bat_dau)), khop = k.charAt(0) !== '~', tenTKB = uniq(a.map(l => l.ten_mon));
-        return '<tbody><tr class="click" data-mon="' + esc(k) + '"><td class="mui">▸</td><td><b>' + esc(tenM(k)) + '</b>' + (khop ? ' <a class="note" href="#/hoa-chat/mon/' + esc(k) + '">định mức ›</a>' : a[0].khong_du_tru ? ' <span class="tag t-gray">không cần dự trù</span>' : ' <span class="tag t-bad">chưa khớp môn định mức</span>') +
+        return '<tbody><tr class="click" data-mon="' + esc(k) + '" data-tim="' + esc(boDau(tenM(k) + ' ' + tenTKB.join(' ')).toLowerCase()) + '"><td class="mui">▸</td><td><b>' + esc(tenM(k)) + '</b>' + (khop ? ' <a class="note" href="#/hoa-chat/mon/' + esc(k) + '">định mức ›</a>' : a[0].khong_du_tru ? ' <span class="tag t-gray">không cần dự trù</span>' : ' <span class="tag t-bad">chưa khớp môn định mức</span>') +
           (khop && tenTKB.join('') !== tenM(k) ? '<div class="note">TKB: ' + esc(tenTKB.join('; ')) + '</div>' : '') + '</td><td class="num">' + new Set(a.map(l => l.ma_lhp)).size + '</td><td class="num">' + soNhom(a) + '</td><td>' + esc(uniq(a.map(l => l.lop)).join(', ')) + '</td>' +
           '<td class="num">' + siSo(a) + '</td><td>' + esc(uniq(a.map(l => l.gv)).join('; ')) + '</td><td>' + esc(uniq(a.map(l => l.phong)).join(', ')) + '</td><td style="white-space:nowrap">' + ngay(a) + '</td></tr>' +
           '<tr class="ct-mon" hidden><td></td><td colspan="8"><table class="tkb-ca"><thead><tr><th>Mã LHP</th><th>Lớp</th><th>Nhóm</th><th class="num">Sĩ số</th><th>Thứ – tiết</th><th>Thời gian</th><th>Phòng</th><th>Giảng viên</th></tr></thead><tbody>' +
-          a.map(l => '<tr><td class="mono">' + esc(l.ma_lhp) + '</td><td>' + esc(l.lop) + '</td><td>' + esc(l.nhom) + '</td><td class="num">' + esc(l.si_so) + '</td><td>' + esc(l.thu ? 'T' + l.thu + (l.tiet ? ' · tiết ' + l.tiet : '') : '') + '</td>' +
+          a.map(l => '<tr data-lop="' + esc(boDau(String(l.lop || '')).toLowerCase().split(/[,;\s]+/).join(' ')) + '" data-tim="' + esc(boDau([l.lop, l.ma_lhp, l.nhom, l.gv, l.phong].join(' ')).toLowerCase()) + '"><td class="mono">' + esc(l.ma_lhp) + '</td><td>' + esc(l.lop) + '</td><td>' + esc(l.nhom) + '</td><td class="num">' + esc(l.si_so) + '</td><td>' + esc(l.thu ? 'T' + l.thu + (l.tiet ? ' · tiết ' + l.tiet : '') : '') + '</td>' +
             '<td style="white-space:nowrap">' + ngayVN(l.bat_dau) + ' → ' + ngayVN(l.ket_thuc) + '</td><td>' + esc(l.phong) + '</td><td>' + esc(l.gv) + '</td></tr>').join('') + '</tbody></table></td></tr></tbody>'; }).join('') + '</table></div>';
   }
   async function manHocKy(nd) {
@@ -644,6 +648,15 @@
       (chua.length ? '<div class="card" style="border-color:#E7B4B0"><h2 style="color:var(--bad)">' + chua.length + ' ca chưa khớp môn có định mức</h2>' + Object.keys(nhomChua).map(t => '<div class="btns" style="margin-bottom:6px"><span>• ' + esc(t) + ' (' + nhomChua[t] + ' ca)</span><button class="btn o sm" data-gan="' + esc(t) + '">Gán môn…</button></div>').join('') + '<p class="note">Ca chưa khớp sẽ không được tính dự trù và không có biên bản. Môn không dùng hóa chất – dụng cụ (Yoga, lý thuyết…): bấm "Gán môn…" → chọn "Môn không cần dự trù".</p></div>' : '') +
       (khongDT.length ? '<div class="card note" style="margin-bottom:12px"><b>Môn không cần dự trù hóa chất – dụng cụ (' + khongDT.length + '):</b> ' + khongDT.map(t => esc(t) + ' <button class="lnk" data-bo-kdt="' + esc(t) + '">bỏ đánh dấu</button>').join(' · ') + '</div>' : '') +
       (ds.length ? bangTheoMon(ds, tenMon) : '<div class="card empty">Học kỳ này chưa có thời khóa biểu. Bấm "Nhập thời khóa biểu".</div>');
+    const locTKB = () => { const i = $('tkb-q'); if (!i) return; S.locTKB = i.value; const q = boDau(i.value.trim()).toLowerCase(), q2 = q.replace(/\s+/g, ''); let nm = 0, nc = 0;
+      nd.querySelectorAll('table.tkb-mon > tbody').forEach(tb => { const ct = tb.querySelector('tr.ct-mon'), monKhop = !q || tb.querySelector('tr[data-mon]').dataset.tim.indexOf(q) >= 0; let n = 0;
+        ct.querySelectorAll('.tkb-ca tbody tr').forEach(tr => { const k = monKhop || tr.dataset.lop.split(' ').some(x => x.indexOf(q2) === 0) || tr.dataset.tim.indexOf(q) >= 0; tr.hidden = !k; if (k) n++; });
+        tb.hidden = !n; if (n) { nm++; nc += n; }
+        if (q) { ct.hidden = !n; tb.querySelector('.mui').textContent = n ? '▾' : '▸'; } });
+      $('tkb-dem').textContent = q ? nm + ' môn · ' + nc + ' dòng lịch khớp' : '';
+      nd.querySelectorAll('[data-tt]').forEach(b => { b.className = 'btn sm' + (q2 && b.dataset.tt.toLowerCase() === q2 ? '' : ' o'); }); };
+    if ($('tkb-q')) { $('tkb-q').oninput = locTKB; if (S.locTKB) { $('tkb-q').value = S.locTKB; locTKB(); } }
+    nd.querySelectorAll('[data-tt]').forEach(b => { b.onclick = () => { const i = $('tkb-q'); i.value = i.value.trim().toLowerCase() === b.dataset.tt.toLowerCase() ? '' : b.dataset.tt; locTKB(); }; });
     // bấm một môn → hiện / ẩn các lớp học phần, nhóm, dòng lịch của môn
     nd.querySelectorAll('tr[data-mon]').forEach(tr => { tr.onclick = (e) => { if (e.target.closest('a')) return; const ct = tr.nextElementSibling; ct.hidden = !ct.hidden; tr.querySelector('.mui').textContent = ct.hidden ? '▸' : '▾'; }; });
     if ($('b-mo-mon')) $('b-mo-mon').onclick = () => { const mo = [...nd.querySelectorAll('tr.ct-mon')].some(t => t.hidden);
