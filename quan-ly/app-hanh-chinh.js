@@ -18,7 +18,7 @@
   const mucTep = () => mucDs().filter(m => m.kieu !== 'to_trinh');
   const MAU_TAG = { 'Nháp': 't-gray', 'Đã gửi': 't-info', 'Đã duyệt': 't-ok', 'Không duyệt': 't-bad' };
   const BO_QUA = /^(~\$|~WRL|\.)|\.tmp$|^Thumbs\.db$|^desktop\.ini$/i;
-  let R = null; // dữ liệu lần tải gần nhất (hc_ds)
+  let R = null; const CHON = new Set(); // văn bản đang chọn (xóa / đổi nhóm nhiều) // dữ liệu lần tải gần nhất (hc_ds)
   const L = { tab: TT, q: '', nhom: '', nam: '', tt: '' }; // bộ lọc đang chọn (giữ khi quay lại trang)
 
   const kb = (n) => (n = +n || 0) >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -95,8 +95,8 @@
     const ds = loc(), tt = L.tab === TT, nut = (t, nhan, k) => t ? '<button class="btn o sm" data-' + k + '="' + esc(t.id) + '" title="' + esc(t.ten) + ' (' + kb(t.kich_thuoc) + ')">' + nhan + '</button>' : '';
     const nutKy = (d) => d.dinh_kem.length || xl() ? '<button class="btn o sm" data-dk="' + esc(d.id) + '" title="Ảnh / PDF bản đã trình ký">🖊 Bản đã ký' + (d.dinh_kem.length ? ' (' + d.dinh_kem.length + ')' : '') + '</button>' : '';
     $('hc-kq').innerHTML = !ds.length ? '<div class="card empty">' + (R.ds.some(d => d.loai === L.tab) ? 'Không có văn bản khớp bộ lọc.' : 'Chưa có văn bản trong mục "' + esc(tenMuc(L.tab)) + '".' + (xl() ? (tt ? ' Bấm "+ Soạn tờ trình" hoặc "⇪ Nhập file / thư mục" để đưa các tờ trình Word cũ lên.' : ' Bấm "+ Tải văn bản lên".') : '')) + '</div>'
-      : '<div class="tbl-wrap"><table><thead><tr><th>Ngày</th><th>' + (tt ? 'Vấn đề trình' : 'Văn bản') + '</th><th>Trạng thái</th><th>Xem – tải</th><th></th></tr></thead><tbody>' + ds.map(d =>
-        '<tr><td style="white-space:nowrap">' + (d.ngay ? ngayVN(d.ngay) : '<span class="note">' + ngayVN(d.tao) + '</span>') + '</td>' +
+      : (xl() ? '<div id="hc-chon" class="card" style="display:none;margin:0 0 8px;padding:8px 12px"></div>' : '') + '<div class="tbl-wrap"><table><thead><tr>' + (xl() ? '<th style="width:28px"><input type="checkbox" id="hc-chon-het" title="Chọn tất cả văn bản đang hiện"></th>' : '') + '<th>Ngày</th><th>' + (tt ? 'Vấn đề trình' : 'Văn bản') + '</th><th>Trạng thái</th><th>Xem – tải</th><th></th></tr></thead><tbody>' + ds.map(d =>
+        '<tr>' + (xl() ? '<td><input type="checkbox" data-chon="' + esc(d.id) + '"' + (CHON.has(d.id) ? ' checked' : '') + '></td>' : '') + '<td style="white-space:nowrap">' + (d.ngay ? ngayVN(d.ngay) : '<span class="note">' + ngayVN(d.tao) + '</span>') + '</td>' +
         '<td><b>' + esc(d.ten) + '</b>' + (d.nhom ? ' <span class="tag t-gray">' + esc(d.nhom) + '</span>' : '') + (d.so ? ' <span class="note">Số ' + esc(d.so) + '</span>' : '') +
         (tt && d.noi_dung && d.noi_dung.tom_tat ? '<div class="note" style="max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(dongND(d.noi_dung.tom_tat).join(' · ').replace(/\*\*/g, '')) + '</div>' : '') +
         '<div class="note">' + esc(d.id) + ' · ' + esc(d.nguoi || '') + (tt && d.noi_dung && d.noi_dung.cach === 'muc' ? ' · ' + esc(tenMau(d.noi_dung.mau)) : '') + (d.lich_su.length ? ' · ' + d.lich_su.length + ' bản cũ' : '') + '</div></td>' +
@@ -106,6 +106,7 @@
         '<td class="btns">' + (xl() ? '<button class="btn o sm" data-sua="' + esc(d.id) + '">' + (tt ? 'Sửa' : 'Sửa / thay bản mới') + '</button>' + (tt ? '<button class="btn o sm" data-nb="' + esc(d.id) + '" title="Copy thành tờ trình mới, đặt tên khác">📄 Nhân bản</button>' : '') +
           '<button class="btn red o sm" data-xoa="' + esc(d.id) + '">Xóa</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
     const tim = (id) => R.ds.find(d => d.id === id), k = $('hc-kq');
+    ganChon(ds);
     k.querySelectorAll('[data-xem-tt]').forEach(b => { b.onclick = () => xemToTrinh(tim(b.dataset.xemTt)); });
     k.querySelectorAll('[data-word]').forEach(b => { b.onclick = (e) => chay(e.currentTarget, () => taiWord(tim(b.dataset.word))); });
     k.querySelectorAll('[data-tai]').forEach(b => { b.onclick = (e) => chay(e.currentTarget, async () => { const f = await layTep(b.dataset.tai); luuBlob(f.blob, f.ten); }); });
@@ -116,6 +117,33 @@
     k.querySelectorAll('[data-xoa]').forEach(b => { b.onclick = async (e) => { const d = tim(b.dataset.xoa);
       if (!confirm('Xóa ' + tenMuc(d.loai).toLowerCase() + ' "' + d.ten + '" (kèm mọi tệp, bản đã ký và bản cũ)?')) return;
       await chay(e.target, () => api('hc_xoa', { id: d.id })); toast('Đã xóa'); manHanhChinh(); }; });
+  }
+
+  // ---------- Chọn nhiều: xóa hết / đổi nhóm ----------
+  function ganChon(ds) {
+    const k = $('hc-kq'), het = $('hc-chon-het'); if (!het) return;
+    [...CHON].forEach(id => { if (!R.ds.some(d => d.id === id && d.loai === L.tab)) CHON.delete(id); });
+    const thanh = () => {
+      const n = CHON.size, b = $('hc-chon'); het.checked = ds.length > 0 && ds.every(d => CHON.has(d.id)); het.indeterminate = n > 0 && !het.checked;
+      b.style.display = n ? '' : 'none';
+      b.innerHTML = '<div class="btns" style="align-items:center"><b>Đã chọn ' + n + ' văn bản</b><span style="flex:1"></span><button class="btn o sm" id="hc-doi-nhom">Đổi nhóm…</button>' +
+        '<button class="btn red sm" id="hc-xoa-chon">🗑 Xóa đã chọn</button><button class="btn o sm" id="hc-bo-chon">Bỏ chọn</button></div>';
+      if (!n) return;
+      $('hc-bo-chon').onclick = () => { CHON.clear(); veBang(); };
+      $('hc-xoa-chon').onclick = async (e) => {
+        if (!confirm('Xóa ' + n + ' văn bản đã chọn (kèm mọi tệp, bản đã ký, bản cũ)?\nKhông khôi phục được.')) return;
+        if (n >= 20 && prompt('Gõ số ' + n + ' để xác nhận xóa ' + n + ' văn bản:') !== String(n)) return toast('Chưa xóa – số xác nhận không đúng', true);
+        const r = await chay(e.currentTarget, () => api('hc_xoa_nhieu', { ids: [...CHON] })); CHON.clear(); toast('Đã xóa ' + r.xoa + ' văn bản'); manHanhChinh(['hanh-chinh', L.tab]); };
+      $('hc-doi-nhom').onclick = () => {
+        moHop('<h2>Đổi nhóm ' + n + ' văn bản</h2><form id="f-doi-nhom"><div class="form-grid">' + o('nhom', 'Nhóm mới', { v: '', full: 1, extra: ' list="dl-nhom-hc"', ph: 'Chọn hoặc gõ tên nhóm; để trống = không nhóm' }) + '</div>' + datList('dl-nhom-hc') +
+          '<div class="modal-foot"><button type="button" class="btn o" data-dong>Hủy</button><button class="btn">Đổi nhóm</button></div></form>');
+        $('f-doi-nhom').onsubmit = async (e) => { e.preventDefault(); const nhom = e.target.nhom.value.trim();
+          const r = await chay(e.submitter, () => api('hc_doi_nhom', { ids: [...CHON], nhom })); dongHop(); CHON.clear(); toast('Đã chuyển ' + r.doi + ' văn bản sang nhóm "' + (nhom || 'không nhóm') + '"'); manHanhChinh(['hanh-chinh', L.tab]); };
+      };
+    };
+    k.querySelectorAll('[data-chon]').forEach(c => { c.onchange = () => { c.checked ? CHON.add(c.dataset.chon) : CHON.delete(c.dataset.chon); thanh(); }; });
+    het.onchange = () => { ds.forEach(d => { het.checked ? CHON.add(d.id) : CHON.delete(d.id); }); k.querySelectorAll('[data-chon]').forEach(c => { c.checked = het.checked; }); thanh(); };
+    thanh();
   }
 
   // ---------- Phần chung của hộp sửa: trạng thái, gửi, kết quả ----------
