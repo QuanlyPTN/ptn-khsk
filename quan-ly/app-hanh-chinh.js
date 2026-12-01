@@ -46,11 +46,11 @@
 
   // ---------- Danh sách ----------
   async function manHanhChinh() {
-    const trangNd = trang('Thủ tục hành chánh', xl() ? '<button class="btn sm" id="b-soan-tt">+ Soạn tờ trình</button><button class="btn o sm" id="b-tai-vb">+ Tải văn bản lên</button><button class="btn o sm" id="b-nhap-hc">⇪ Nhập file / thư mục</button>' : '');
+    const trangNd = trang('Thủ tục hành chánh', xl() ? '<button class="btn sm" id="b-soan-tt">+ Soạn tờ trình</button><button class="btn o sm" id="b-tai-vb">+ Tải văn bản lên</button><button class="btn o sm" id="b-nhap-hc">⇪ Nhập file / thư mục</button><button class="btn o sm" id="b-mau-tt">⚙ Mẫu tờ trình</button>' : '');
     R = await api('hc_ds', {});
     const nam = Array.from(new Set(R.ds.map(d => String(d.ngay || d.tao || '').slice(0, 4)).filter(Boolean))).sort().reverse();
     trangNd.innerHTML = '<p class="note">Văn bản làm việc với các phòng ban (tờ trình, biên bản…). <b>Tờ trình</b> soạn trên web theo mẫu "Phiếu đề nghị giải quyết công việc" (TCHC – mẫu số 23): in thẳng hoặc tải Word đúng mẫu; ' +
-      'muốn làm tờ trình mới giống tờ trình cũ thì bấm <b>Nhân bản</b>. Văn bản khác: tải lên, xem, thay bản mới (giữ bản cũ). Gửi xong thì cập nhật trạng thái và đính kèm bản scan đã ký.</p>' +
+      'chọn <b>loại tờ trình</b> rồi chỉ điền các ô cần thiết; muốn làm tờ trình mới giống tờ trình cũ thì bấm <b>Nhân bản</b> và đặt tên mới. Văn bản khác: tải lên, xem, thay bản mới (giữ bản cũ). Trình ký xong bấm <b>🖊 Bản đã ký</b> để lưu ảnh / PDF.</p>' +
       '<div class="btns" id="hc-tab" style="margin:6px 0 10px">' + TAB.map(([k, t]) => '<button class="btn sm' + (L.tab === k ? '' : ' o') + '" data-tab="' + esc(k) + '">' + t + ' <span class="note">' + R.ds.filter(d => d.loai === k).length + '</span></button>').join('') + '</div>' +
       '<div class="tools"><input type="search" id="hc-q" placeholder="Tìm tên, nội dung, số văn bản…" value="' + esc(L.q) + '">' +
       '<select id="hc-nhom"><option value="">Mọi nhóm</option>' + R.nhom.map(x => '<option' + (x === L.nhom ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>' +
@@ -63,6 +63,7 @@
     if ($('b-soan-tt')) $('b-soan-tt').onclick = () => hopToTrinh(null);
     if ($('b-tai-vb')) $('b-tai-vb').onclick = () => hopVanBan(null);
     if ($('b-nhap-hc')) $('b-nhap-hc').onclick = hopNhap;
+    if ($('b-mau-tt')) $('b-mau-tt').onclick = hopMau;
   }
   function loc() {
     const q = L.q.toLowerCase();
@@ -71,73 +72,219 @@
   }
   function veBang() {
     const ds = loc(), tt = L.tab === 'Tờ trình', nut = (t, nhan, k) => t ? '<button class="btn o sm" data-' + k + '="' + esc(t.id) + '" title="' + esc(t.ten) + ' (' + kb(t.kich_thuoc) + ')">' + nhan + '</button>' : '';
+    const nutKy = (d) => d.dinh_kem.length || xl() ? '<button class="btn o sm" data-dk="' + esc(d.id) + '" title="Ảnh / PDF bản đã trình ký">🖊 Bản đã ký' + (d.dinh_kem.length ? ' (' + d.dinh_kem.length + ')' : '') + '</button>' : '';
     $('hc-kq').innerHTML = !ds.length ? '<div class="card empty">' + (R.ds.some(d => d.loai === L.tab) ? 'Không có văn bản khớp bộ lọc.' : 'Chưa có ' + L.tab.toLowerCase() + '.' + (xl() ? (tt ? ' Bấm "+ Soạn tờ trình" hoặc "⇪ Nhập file / thư mục" để đưa các tờ trình Word cũ lên.' : ' Bấm "+ Tải văn bản lên".') : '')) + '</div>'
       : '<div class="tbl-wrap"><table><thead><tr><th>Ngày</th><th>' + (tt ? 'Vấn đề trình' : 'Văn bản') + '</th><th>Trạng thái</th><th>Xem – tải</th><th></th></tr></thead><tbody>' + ds.map(d =>
         '<tr><td style="white-space:nowrap">' + (d.ngay ? ngayVN(d.ngay) : '<span class="note">' + ngayVN(d.tao) + '</span>') + '</td>' +
         '<td><b>' + esc(d.ten) + '</b>' + (d.nhom ? ' <span class="tag t-gray">' + esc(d.nhom) + '</span>' : '') + (d.so ? ' <span class="note">Số ' + esc(d.so) + '</span>' : '') +
         (tt && d.noi_dung && d.noi_dung.tom_tat ? '<div class="note" style="max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(dongND(d.noi_dung.tom_tat).join(' · ').replace(/\*\*/g, '')) + '</div>' : '') +
-        '<div class="note">' + esc(d.id) + ' · ' + esc(d.nguoi || '') + (d.lich_su.length ? ' · ' + d.lich_su.length + ' bản cũ' : '') + '</div></td>' +
+        '<div class="note">' + esc(d.id) + ' · ' + esc(d.nguoi || '') + (tt && d.noi_dung && d.noi_dung.cach === 'muc' ? ' · ' + esc(tenMau(d.noi_dung.mau)) : '') + (d.lich_su.length ? ' · ' + d.lich_su.length + ' bản cũ' : '') + '</div></td>' +
         '<td><span class="tag ' + (MAU_TAG[d.trang_thai] || 't-gray') + '">' + esc(d.trang_thai) + '</span>' + (d.ngay_gui ? '<div class="note">gửi ' + ngayVN(d.ngay_gui) + (d.cach_gui ? ' · ' + esc(d.cach_gui) : '') + '</div>' : '') + (d.ket_qua ? '<div class="note">' + esc(d.ket_qua) + '</div>' : '') + '</td>' +
         '<td class="btns">' + (tt ? '<button class="btn o sm" data-xem-tt="' + esc(d.id) + '">👁 Xem / In</button><button class="btn o sm" data-word="' + esc(d.id) + '">⬇ Word</button>' + nut(d.tep, '📝 File gốc', 'tai')
-          : nut(d.tep, '👁 Xem', 'xem') + nut(d.tep, '⬇ Tải', 'tai')) + nut(d.scan, '🖊 Bản đã ký', 'xem') + '</td>' +
-        '<td class="btns">' + (xl() ? '<button class="btn o sm" data-sua="' + esc(d.id) + '">' + (tt ? 'Sửa' : 'Sửa / thay bản mới') + '</button>' + (tt ? '<button class="btn o sm" data-nb="' + esc(d.id) + '" title="Tạo tờ trình mới từ tờ trình này">📄 Nhân bản</button>' : '') +
+          : nut(d.tep, '👁 Xem', 'xem') + nut(d.tep, '⬇ Tải', 'tai')) + nutKy(d) + '</td>' +
+        '<td class="btns">' + (xl() ? '<button class="btn o sm" data-sua="' + esc(d.id) + '">' + (tt ? 'Sửa' : 'Sửa / thay bản mới') + '</button>' + (tt ? '<button class="btn o sm" data-nb="' + esc(d.id) + '" title="Copy thành tờ trình mới, đặt tên khác">📄 Nhân bản</button>' : '') +
           '<button class="btn red o sm" data-xoa="' + esc(d.id) + '">Xóa</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
     const tim = (id) => R.ds.find(d => d.id === id), k = $('hc-kq');
     k.querySelectorAll('[data-xem-tt]').forEach(b => { b.onclick = () => xemToTrinh(tim(b.dataset.xemTt)); });
     k.querySelectorAll('[data-word]').forEach(b => { b.onclick = (e) => chay(e.currentTarget, () => taiWord(tim(b.dataset.word))); });
     k.querySelectorAll('[data-tai]').forEach(b => { b.onclick = (e) => chay(e.currentTarget, async () => { const f = await layTep(b.dataset.tai); luuBlob(f.blob, f.ten); }); });
     k.querySelectorAll('[data-xem]').forEach(b => { b.onclick = (e) => chay(e.currentTarget, () => xemTep(b.dataset.xem)); });
+    k.querySelectorAll('[data-dk]').forEach(b => { b.onclick = () => hopDinhKem(tim(b.dataset.dk)); });
     k.querySelectorAll('[data-sua]').forEach(b => { b.onclick = () => { const d = tim(b.dataset.sua); d.loai === 'Tờ trình' ? hopToTrinh(d) : hopVanBan(d); }; });
-    k.querySelectorAll('[data-nb]').forEach(b => { b.onclick = () => { const d = tim(b.dataset.nb);
-      hopToTrinh(Object.assign({}, d, { id: '', so: '', ngay: homNay(), trang_thai: 'Nháp', ngay_gui: '', cach_gui: '', ket_qua: '', tep: null, scan: null, lich_su: [] }), true); }; });
+    k.querySelectorAll('[data-nb]').forEach(b => { b.onclick = () => hopNhanBan(tim(b.dataset.nb)); });
     k.querySelectorAll('[data-xoa]').forEach(b => { b.onclick = async (e) => { const d = tim(b.dataset.xoa);
-      if (!confirm('Xóa ' + d.loai.toLowerCase() + ' "' + d.ten + '" (kèm mọi tệp, bản scan và bản cũ)?')) return;
+      if (!confirm('Xóa ' + d.loai.toLowerCase() + ' "' + d.ten + '" (kèm mọi tệp, bản đã ký và bản cũ)?')) return;
       await chay(e.target, () => api('hc_xoa', { id: d.id })); toast('Đã xóa'); manHanhChinh(); }; });
   }
 
-  // ---------- Phần chung của hộp sửa: trạng thái, gửi, kết quả, scan ----------
+  // ---------- Phần chung của hộp sửa: trạng thái, gửi, kết quả ----------
   function oTrangThai(d) {
     return '<div class="form-grid">' + o('trang_thai', 'Trạng thái', { select: R.trang_thai, v: d ? d.trang_thai : 'Nháp' }) + o('ngay_gui', 'Ngày gửi', { type: 'date', v: d ? d.ngay_gui : '' }) +
       o('cach_gui', 'Cách gửi', { select: [['', '—']].concat(R.cach_gui.map(x => [x, x])), v: d ? d.cach_gui : '' }) + o('ket_qua', 'Kết quả / ghi chú', { v: d ? d.ket_qua : '', ph: 'VD: BGH đã duyệt ngày …; P.QT đang thực hiện' }) + '</div>' +
-      '<label class="f"><span>Bản scan đã ký (PDF / ảnh)' + (d && d.scan ? ' – đang có: ' + esc(d.scan.ten) : '') + '</span><input type="file" name="scan" accept=".pdf,image/*"></label>' +
-      (d && d.scan ? '<label class="check"><input type="checkbox" name="bo_scan"> Bỏ bản scan đang có</label>' : '');
+      '<p class="note">Bản đã trình ký (ảnh / PDF, nhiều tệp): dùng nút <b>🖊 Bản đã ký</b> ở danh sách' + (d && d.dinh_kem && d.dinh_kem.length ? ' – đang có ' + d.dinh_kem.length + ' tệp' : '') + '.</p>';
   }
   const datList = (id) => '<datalist id="' + id + '">' + R.nhom.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>';
   const vbChung = (f, d, loai) => ({ id: d && d.id ? d.id : '', loai, nhom: f.nhom.value.trim(), ten: f.ten.value.trim(), so: f.so.value.trim(), ngay: f.ngay.value,
     trang_thai: f.trang_thai.value, ngay_gui: f.ngay_gui.value, cach_gui: f.cach_gui.value, ket_qua: f.ket_qua.value.trim() });
 
+  // ---------- Soạn theo mục: mẫu theo loại tờ trình, chỗ trống {tên} / {tên|mặc định} ----------
+  const MUC = [['dau', 'Dòng mở đầu in đậm', 'VD: Kính gửi: Thầy Hiệu trưởng (để trống nếu không cần)'], ['mo_dau', 'Câu dẫn', 'VD: Để đảm bảo an toàn cho các lớp học thực hành'],
+    ['de_nghi', 'Câu đề nghị', '{đơn vị} kính trình Ban Giám hiệu phê duyệt chủ trương cho …'], ['chi_tiet', 'Nội dung chi tiết (mỗi dòng một ý, in thành gạch đầu dòng)', 'VD: Sửa chữa hoặc thay mới các quạt bị hỏng'],
+    ['ly_do', 'Lý do', 'Tự thêm "Lý do:" ở đầu'], ['ket', 'Câu kết', ''], ['cam_on', 'Lời cảm ơn', '']];
+  const RE_CHO = /\{([^{}|]+)(?:\|([^{}]*))?\}/g;
+  const tenMau = (id) => { const m = R && R.mau.find(x => x.id === id); return m ? m.ten : 'Soạn theo mục'; };
+  function choTrong(ds) { // các chỗ trống trong câu mẫu (trừ {đơn vị})
+    const o = [];
+    ds.forEach(t => String(t || '').replace(RE_CHO, (m, k, md) => { k = k.trim(); if (k === 'đơn vị') return m; const x = o.find(y => y.k === k); if (!x) o.push({ k, md: md || '' }); else if (!x.md && md) x.md = md; return m; }));
+    return o;
+  }
+  const dien = (t, gt, dv, trong) => String(t || '').replace(RE_CHO, (m, k, md) => { k = k.trim(); if (k === 'đơn vị') return dv || ''; const v = gt[k]; return v != null && String(v).trim() ? String(v).trim() : (md || (trong ? '' : '…')); });
+  // ghép các mục thành "Tóm tắt nội dung" (mỗi dòng một đoạn; **đậm**)
+  function ghepTomTat(muc, gt, dv) {
+    const d = (k) => dien(muc[k], gt, dv).replace(/[ \t]+/g, ' ').trim(), rong = (s) => !s || /^[…\s.]*$/.test(s), out = [];
+    if (!rong(d('dau'))) out.push('**' + d('dau').replace(/\*\*/g, '') + '**');
+    const ct = dien(muc.chi_tiet, gt, dv).split('\n').map(x => x.trim().replace(/^[-–•+]\s*/, '')).filter(x => !rong(x));
+    let p = d('de_nghi').replace(/[\s.;:]+$/, ''); const md = d('mo_dau').replace(/[\s,.;:]+$/, '');
+    if (!rong(md)) p = md + (p ? ', ' + p : '');
+    if (!rong(p)) out.push(p + (ct.length ? ' với nội dung sau:' : '.'));
+    ct.forEach(x => out.push('- ' + x));
+    let ly = d('ly_do'); if (!rong(ly)) { if (!/^lý do/i.test(ly)) ly = 'Lý do: ' + ly; if (!/[.!?]$/.test(ly)) ly += '.'; out.push(ly); }
+    if (!rong(d('ket'))) out.push(d('ket')); if (!rong(d('cam_on'))) out.push(d('cam_on'));
+    return out.join('\n');
+  }
+  const mucMau = (m) => { const x = {}; MUC.forEach(([k]) => { x[k] = (m && m.muc && m.muc[k]) || ''; }); if (!x.ket) x.ket = R.mac_dinh.ket || ''; if (!x.cam_on) x.cam_on = R.mac_dinh.cam_on || ''; return x; };
+
   // ---------- Hộp soạn / sửa tờ trình ----------
-  function hopToTrinh(d, nhanBan) {
-    const n = nd(d), o3Co = R.o3.indexOf(n.o3) >= 0;
-    moHop('<h2>' + (nhanBan ? 'Tờ trình mới (nhân bản từ ' + esc(d.ten) + ')' : d ? 'Sửa tờ trình – ' + esc(d.id) : 'Soạn tờ trình') + '</h2><form id="f-tt">' +
-      '<p class="note" style="margin-top:-6px">Mẫu "Phiếu đề nghị giải quyết công việc" (TCHC – mẫu số 23). Bấm <b>👁 Xem / In</b> để xem đúng trang in trước khi lưu.</p><div class="form-grid">' +
-      o('ten', 'Vấn đề trình', { v: d ? d.ten : '', req: 1, full: 1, ph: 'VD: Thay mới máy lạnh phòng F05.01' }) +
-      o('nhom', 'Nhóm', { v: d ? d.nhom : '', ph: 'VD: Máy lạnh, Sửa chữa…', extra: ' list="dl-nhom-hc"' }) + o('ngay', 'Ngày tờ trình', { type: 'date', v: d ? d.ngay : homNay(), help: 'Để trống: in "……, ngày…… tháng……" để ghi tay' }) +
+  function hopToTrinh(d) {
+    const n = nd(d), o3Co = R.o3.indexOf(n.o3) >= 0, mauDs = R.mau.filter(m => !m.an || (d && d.noi_dung && d.noi_dung.mau === m.id));
+    const cach0 = d ? (d.noi_dung && d.noi_dung.cach === 'muc' ? 'muc' : 'tu_soan') : 'muc';
+    const mau0 = cach0 === 'muc' ? ((d && d.noi_dung && d.noi_dung.mau) || (mauDs.find(m => m.id === 'chung') || mauDs[0] || {}).id || '') : '__tu_soan';
+    moHop('<h2>' + (d && d.id ? 'Sửa tờ trình – ' + esc(d.id) : 'Soạn tờ trình') + '</h2><form id="f-tt">' +
+      '<p class="note" style="margin-top:-6px">Mẫu "Phiếu đề nghị giải quyết công việc" (TCHC – mẫu số 23). Chọn <b>loại tờ trình</b> → điền các ô cần thiết; câu chữ từng mục để mặc định nếu không chỉnh. Bấm <b>👁 Xem / In</b> để xem đúng trang in.</p>' +
+      '<div class="form-grid">' + o('mau', 'Loại tờ trình', { select: mauDs.map(m => [m.id, m.ten]).concat([['__tu_soan', '✍ Tự soạn toàn văn (không theo mục)']]), v: mau0, full: 1 }) +
+      o('ten', 'Vấn đề trình', { v: d ? d.ten : '', req: 1, full: 1, ph: 'Tự điền theo loại tờ trình – sửa được' }) +
+      o('nhom', 'Nhóm', { v: d ? d.nhom : '', ph: 'VD: Máy lạnh, Sửa chữa…', extra: ' list="dl-nhom-hc"' }) + o('ngay', 'Ngày tờ trình', { type: 'date', v: d ? d.ngay : homNay(), help: 'Để trống: in "……, ngày…… tháng……" để ghi tay' }) + '</div>' +
+      '<div id="tt-muc"><div class="card" style="margin:8px 0;padding:12px 14px"><b>Thông tin cần điền</b><div class="form-grid" id="tt-cho" style="margin-top:6px"></div>' +
+      '<label class="f"><span>' + MUC[3][1] + '</span><textarea name="mu_chi_tiet" rows="3" placeholder="' + esc(MUC[3][2]) + '"></textarea></label></div>' +
+      '<details id="tt-cau"><summary style="cursor:pointer;font-weight:600">Câu chữ từng mục <span class="note">(để mặc định nếu không chỉnh; {tên} là chỗ cần điền)</span></summary><div class="form-grid" style="margin-top:6px">' +
+      MUC.filter(([k]) => k !== 'chi_tiet').map(([k, nhan, ph]) => '<label class="f full"><span>' + nhan + '</span><textarea name="mu_' + k + '" rows="' + (k === 'de_nghi' || k === 'ly_do' ? 3 : 1) + '" placeholder="' + esc(ph) + '"></textarea></label>').join('') + '</div></details>' +
+      '<div class="note" style="margin-top:8px">Nội dung sẽ in:</div><div id="tt-xem" style="white-space:pre-wrap;font-family:\'Times New Roman\',serif;font-size:15px;line-height:1.45;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;background:#fafbfd"></div></div>' +
+      '<div id="tt-tu"><label class="f"><span>Tóm tắt nội dung và đề nghị <em>*</em></span><textarea name="tom_tat" rows="12" style="font-family:\'Times New Roman\',serif;font-size:15px;line-height:1.45">' + esc(n.tom_tat || '') + '</textarea>' +
+      '<span class="note">Mỗi dòng là một đoạn (tự thụt đầu dòng). Chữ đậm: đặt giữa hai cặp dấu sao, VD <b>**Kính gửi: Thầy Hiệu trưởng**</b>.</span></label></div>' +
+      '<details style="margin-top:10px"' + (d ? '' : '') + '><summary style="cursor:pointer;font-weight:600">Kính gửi, đơn vị, văn bản kèm theo, người ký <span class="note">(mặc định theo đơn vị)</span></summary><div class="form-grid" style="margin-top:6px">' +
       o('kinh_gui', 'Kính gửi', { v: n.kinh_gui }) + o('don_vi', 'Đơn vị đề nghị', { v: n.don_vi }) +
-      o('kem_theo', 'Các văn bản kèm theo', { v: n.kem_theo, full: 1, ph: '(nếu có) VD: Báo giá, danh mục thiết bị' }) + '</div>' +
-      '<label class="f"><span>Tóm tắt nội dung và đề nghị <em>*</em></span><textarea name="tom_tat" rows="12" style="font-family:\'Times New Roman\',serif;font-size:15px;line-height:1.45">' + esc(n.tom_tat || '') + '</textarea>' +
-      '<span class="note">Mỗi dòng là một đoạn (tự thụt đầu dòng). Chữ đậm: đặt giữa hai cặp dấu sao, VD <b>**Kính gửi: Thầy Hiệu trưởng**</b>.</span></label><div class="form-grid">' +
+      o('kem_theo', 'Các văn bản kèm theo', { v: n.kem_theo, full: 1, ph: '(nếu có) VD: Báo giá, danh mục thiết bị' }) +
       o('nguoi_de_nghi', 'Người đề nghị', { v: n.nguoi_de_nghi }) + o('truong_don_vi', 'Trưởng đơn vị', { v: n.truong_don_vi }) +
       o('o3_chon', 'Ô 3 – ý kiến', { select: R.o3.map(x => [x, x]).concat([['__khac', 'Khác (tự ghi)…']]), v: o3Co ? n.o3 : '__khac' }) +
       o('o3_khac', 'Ô 3 – tự ghi', { v: o3Co ? '' : n.o3, ph: 'VD: Ý kiến của Phòng Quản trị' }) + o('o3_ten', 'Ô 3 – tên người ký (nếu biết)', { v: n.o3_ten }) +
-      o('o4', 'Ô 4', { v: n.o4 || R.o4 }) + o('o4_ten', 'Ô 4 – tên người ký (nếu biết)', { v: n.o4_ten, ph: 'VD: PGS.TS. Phan Hồng Hải' }) + o('so', 'Số văn bản (nếu có)', { v: d ? d.so : '' }) + '</div>' +
+      o('o4', 'Ô 4', { v: n.o4 || R.o4 }) + o('o4_ten', 'Ô 4 – tên người ký (nếu biết)', { v: n.o4_ten, ph: 'VD: PGS.TS. Phan Hồng Hải' }) + o('so', 'Số văn bản (nếu có)', { v: d ? d.so : '' }) + '</div></details>' +
       '<h3 style="margin:14px 0 4px">Theo dõi</h3>' + oTrangThai(d && d.id ? d : null) +
-      (d && d.tep && !nhanBan ? '<p class="note">File Word gốc (đã nhập): <b>' + esc(d.tep.ten) + '</b> – <label class="check" style="display:inline"><input type="checkbox" name="bo_tep"> bỏ file gốc</label></p>' : '') +
-      datList('dl-nhom-hc') + '<div class="modal-foot"><button type="button" class="btn o" data-dong>Hủy</button><button type="button" class="btn o" id="b-xem-tt">👁 Xem / In</button><button class="btn">Lưu</button></div></form>',
+      (d && d.id && d.tep ? '<p class="note">File Word gốc (đã nhập): <b>' + esc(d.tep.ten) + '</b> – <label class="check" style="display:inline"><input type="checkbox" name="bo_tep"> bỏ file gốc</label></p>' : '') +
+      datList('dl-nhom-hc') + '<datalist id="dl-phong-th">' + (R.phong_th || []).map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
+      '<div class="modal-foot"><button type="button" class="btn o" data-dong>Hủy</button><button type="button" class="btn o" id="b-xem-tt">👁 Xem / In</button><button class="btn">Lưu</button></div></form>',
     (h) => { h.parentNode.style.maxWidth = '900px'; });
     const f = $('f-tt'), o3 = () => { f.o3_khac.closest('label').style.display = f.o3_chon.value === '__khac' ? '' : 'none'; };
     f.o3_chon.onchange = o3; o3();
-    const docForm = () => ({ vb: Object.assign(vbChung(f, nhanBan ? null : d, 'Tờ trình'), { noi_dung: {
-      kinh_gui: f.kinh_gui.value.trim(), don_vi: f.don_vi.value.trim(), kem_theo: f.kem_theo.value.trim(), tom_tat: f.tom_tat.value.replace(/\s+$/, ''),
-      nguoi_de_nghi: f.nguoi_de_nghi.value.trim(), truong_don_vi: f.truong_don_vi.value.trim(), o3: f.o3_chon.value === '__khac' ? f.o3_khac.value.trim() : f.o3_chon.value,
-      o3_ten: f.o3_ten.value.trim(), o4: f.o4.value.trim(), o4_ten: f.o4_ten.value.trim(), noi_lap: n.noi_lap || '' } }) });
-    $('b-xem-tt').onclick = () => { const x = docForm().vb; xemToTrinh(x); };
+    let gt = Object.assign({}, (d && d.noi_dung && d.noi_dung.gt) || {}), tenTuDong = !d || !d.ten;
+    const mauHien = () => R.mau.find(m => m.id === f.mau.value);
+    const mucForm = () => { const x = {}; MUC.forEach(([k]) => { x[k] = f['mu_' + k].value; }); return x; };
+    const datMuc = (x) => MUC.forEach(([k]) => { f['mu_' + k].value = x[k] || ''; });
+    function veCho() { // ô nhập cho từng chỗ trống (giữ giá trị đã nhập)
+      const m = mauHien(), ds = choTrong([m ? m.van_de : ''].concat(MUC.map(([k]) => f['mu_' + k].value)));
+      $('tt-cho').innerHTML = ds.length ? ds.map(c => '<label class="f"><span>' + esc(c.k.charAt(0).toUpperCase() + c.k.slice(1)) + '</span><input data-cho="' + esc(c.k) + '" value="' + esc(gt[c.k] || '') + '" placeholder="' + esc(c.md || '') + '"' +
+        (/phòng thực hiện/i.test(c.k) ? ' list="dl-phong-th"' : '') + '></label>').join('') : '<span class="note">Mẫu này không có chỗ cần điền.</span>';
+      $('tt-cho').querySelectorAll('[data-cho]').forEach(i => { i.oninput = () => { gt[i.dataset.cho] = i.value; capNhat(); }; });
+    }
+    function capNhat() {
+      if (f.mau.value === '__tu_soan') return;
+      const dv = f.don_vi.value.trim(), m = mauHien();
+      $('tt-xem').innerHTML = htmlDam(ghepTomTat(mucForm(), gt, dv)).replace(/\n/g, '<br>') || '<span class="note">(chưa có nội dung)</span>';
+      if (tenTuDong && m && m.van_de) f.ten.value = dien(m.van_de, gt, dv, true).replace(/\s+/g, ' ').trim();
+    }
+    function chonMau(dauTien) {
+      const tu = f.mau.value === '__tu_soan';
+      $('tt-muc').style.display = tu ? 'none' : ''; $('tt-tu').style.display = tu ? '' : 'none';
+      if (tu) { if (!f.tom_tat.value.trim() && !dauTien) f.tom_tat.value = ghepTomTat(mucForm(), gt, f.don_vi.value.trim()); return; }
+      const m = mauHien();
+      if (dauTien && d && d.noi_dung && d.noi_dung.cach === 'muc' && d.noi_dung.muc) datMuc(d.noi_dung.muc);
+      else { datMuc(mucMau(m)); if (m) { if (!f.nhom.value.trim() && m.nhom) f.nhom.value = m.nhom; if (m.kem_theo && !f.kem_theo.value.trim()) f.kem_theo.value = m.kem_theo;
+        if (m.o3) { if (R.o3.indexOf(m.o3) >= 0) f.o3_chon.value = m.o3; else { f.o3_chon.value = '__khac'; f.o3_khac.value = m.o3; } o3(); } } }
+      veCho(); capNhat();
+    }
+    f.mau.onchange = () => chonMau(false);
+    f.ten.oninput = () => { tenTuDong = !f.ten.value.trim(); };
+    f.don_vi.oninput = capNhat;
+    MUC.forEach(([k]) => { f['mu_' + k].oninput = () => { if (k !== 'chi_tiet') veCho(); capNhat(); }; });
+    chonMau(true);
+    const docForm = () => {
+      const muc = f.mau.value !== '__tu_soan', mu = mucForm(), dv = f.don_vi.value.trim(), giu = {};
+      if (muc) choTrong([(mauHien() || {}).van_de].concat(MUC.map(([k]) => mu[k]))).forEach(c => { if (gt[c.k]) giu[c.k] = gt[c.k]; });
+      return { vb: Object.assign(vbChung(f, d, 'Tờ trình'), { noi_dung: {
+        kinh_gui: f.kinh_gui.value.trim(), don_vi: dv, kem_theo: f.kem_theo.value.trim(), tom_tat: muc ? ghepTomTat(mu, gt, dv) : f.tom_tat.value.replace(/\s+$/, ''),
+        cach: muc ? 'muc' : 'tu_soan', mau: muc ? f.mau.value : '', gt: muc ? giu : {}, muc: muc ? mu : {},
+        nguoi_de_nghi: f.nguoi_de_nghi.value.trim(), truong_don_vi: f.truong_don_vi.value.trim(), o3: f.o3_chon.value === '__khac' ? f.o3_khac.value.trim() : f.o3_chon.value,
+        o3_ten: f.o3_ten.value.trim(), o4: f.o4.value.trim(), o4_ten: f.o4_ten.value.trim(), noi_lap: n.noi_lap || '' } }) };
+    };
+    $('b-xem-tt').onclick = () => xemToTrinh(docForm().vb);
     f.onsubmit = async (e) => {
       e.preventDefault();
-      const b = docForm(); if (!dongND(b.vb.noi_dung.tom_tat).length) return toast('Nhập tóm tắt nội dung và đề nghị', true);
-      const sc = f.scan.files[0];
-      const r = await chay(e.submitter, async () => api('hc_luu', Object.assign(b, { scan: sc ? await docTep(sc) : null, bo_scan: !!(f.bo_scan && f.bo_scan.checked), bo_tep: !!(f.bo_tep && f.bo_tep.checked) })));
+      const b = docForm(); if (!dongND(b.vb.noi_dung.tom_tat).length) return toast('Nhập nội dung tờ trình', true);
+      if (b.vb.noi_dung.cach === 'muc' && /…/.test(b.vb.noi_dung.tom_tat) && !confirm('Nội dung còn chỗ "…" chưa điền. Vẫn lưu?')) return;
+      const r = await chay(e.submitter, () => api('hc_luu', Object.assign(b, { bo_tep: !!(f.bo_tep && f.bo_tep.checked) })));
       dongHop(); toast('Đã lưu ' + r.id); L.tab = 'Tờ trình'; manHanhChinh();
+    };
+  }
+
+  // ---------- Nhân bản: copy tờ trình, đặt tên khác ----------
+  function hopNhanBan(d) {
+    moHop('<h2>Nhân bản tờ trình</h2><form id="f-nb"><p class="note" style="margin-top:-6px">Copy toàn bộ nội dung, người ký của "<b>' + esc(d.ten) + '</b>" thành tờ trình mới (trạng thái Nháp, không kèm bản đã ký).</p><div class="form-grid">' +
+      o('ten', 'Tên mới (vấn đề trình)', { v: d.ten, req: 1, full: 1 }) + o('ngay', 'Ngày tờ trình', { type: 'date', v: homNay() }) + o('nhom', 'Nhóm', { v: d.nhom, extra: ' list="dl-nhom-hc"' }) + '</div>' +
+      '<label class="check"><input type="checkbox" name="mo" checked> Mở tờ trình mới để sửa nội dung</label>' + datList('dl-nhom-hc') +
+      '<div class="modal-foot"><button type="button" class="btn o" data-dong>Hủy</button><button class="btn">Tạo bản copy</button></div></form>');
+    const f = $('f-nb'); f.ten.select();
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const ten = f.ten.value.trim(); if (!ten) return toast('Nhập tên mới', true);
+      const r = await chay(e.submitter, () => api('hc_luu', { vb: { loai: 'Tờ trình', nhom: f.nhom.value.trim(), ten, so: '', ngay: f.ngay.value, trang_thai: 'Nháp', ngay_gui: '', cach_gui: '', ket_qua: '', noi_dung: d.noi_dung } }));
+      const mo = f.mo.checked; dongHop(); toast('Đã tạo ' + r.id + ' – ' + r.ten);
+      await manHanhChinh(); if (mo) hopToTrinh(R.ds.find(x => x.id === r.id) || r);
+    };
+  }
+
+  // ---------- Bản đã ký: nhiều ảnh / PDF ----------
+  function hopDinhKem(d) {
+    const ve = (d) => {
+      moHop('<h2>Bản đã ký – ' + esc(d.ten) + '</h2><p class="note" style="margin-top:-6px">Ảnh chụp / PDF bản tờ trình, biên bản đã trình ký (nhiều tệp, mỗi tệp ≤ 15 MB). ' + (d.trang_thai === 'Nháp' && xl() ? 'Đính kèm xong, trạng thái tự chuyển <b>Đã gửi</b>.' : 'Trạng thái: <b>' + esc(d.trang_thai) + '</b>.') + '</p>' +
+        (d.dinh_kem.length ? '<div class="tbl-wrap"><table><tbody>' + d.dinh_kem.map((t, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(t.ten) + ' <span class="note">' + kb(t.kich_thuoc) + '</span></td><td class="btns">' +
+          '<button class="btn o sm" data-xem="' + esc(t.id) + '">👁 Xem</button><button class="btn o sm" data-tai="' + esc(t.id) + '">⬇ Tải</button>' + (xl() ? '<button class="btn red o sm" data-bo="' + esc(t.id) + '">Bỏ</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>'
+          : '<div class="card empty">Chưa có tệp đính kèm.</div>') +
+        (xl() ? '<form id="f-dk" style="margin-top:10px"><label class="f"><span>Thêm ảnh / PDF</span><input type="file" name="tep" accept="image/*,.pdf" multiple required></label>' +
+          '<div class="modal-foot"><button type="button" class="btn o" data-dong>Đóng</button><button class="btn">Tải lên</button></div></form>' : '<div class="modal-foot"><button type="button" class="btn o" data-dong>Đóng</button></div>'));
+      const h = $('modal-body');
+      h.querySelectorAll('[data-xem]').forEach(b => { b.onclick = (e) => chay(e.currentTarget, () => xemTep(b.dataset.xem)); });
+      h.querySelectorAll('[data-tai]').forEach(b => { b.onclick = (e) => chay(e.currentTarget, async () => { const t = await layTep(b.dataset.tai); luuBlob(t.blob, t.ten); }); });
+      h.querySelectorAll('[data-bo]').forEach(b => { b.onclick = async (e) => { if (!confirm('Bỏ tệp này khỏi bản đã ký?')) return; const r = await chay(e.currentTarget, () => api('hc_dk', { id: d.id, bo: [b.dataset.bo] })); xong(r, 'Đã bỏ tệp'); }; });
+      const f = $('f-dk');
+      if (f) f.onsubmit = async (e) => { e.preventDefault(); const ds = Array.from(f.tep.files); if (!ds.length) return;
+        const r = await chay(e.submitter, async () => api('hc_dk', { id: d.id, tep: await Promise.all(ds.map(docTep)) })); xong(r, 'Đã đính kèm ' + ds.length + ' tệp'); };
+    };
+    const xong = (r, tb) => { toast(tb); const i = R.ds.findIndex(x => x.id === r.id); if (i >= 0) R.ds[i] = r; veBang(); ve(r); };
+    ve(d);
+  }
+
+  // ---------- Quản lý mẫu tờ trình ----------
+  function hopMau() {
+    moHop('<h2>Mẫu tờ trình theo loại</h2><p class="note" style="margin-top:-6px">Mỗi loại có sẵn câu chữ từng mục; khi soạn chỉ điền các chỗ trống <b>{tên}</b> (hoặc <b>{tên|giá trị mặc định}</b>). <b>{đơn vị}</b> tự lấy theo đơn vị đề nghị. Sửa mẫu mặc định → "Khôi phục" để trở lại như ban đầu.</p>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>Loại tờ trình</th><th>Nhóm</th><th></th></tr></thead><tbody>' + R.mau.map(m => '<tr' + (m.an ? ' style="opacity:.55"' : '') + '><td><b>' + esc(m.ten) + '</b>' +
+        (m.an ? ' <span class="tag t-gray">Ẩn</span>' : '') + (m.mac_dinh ? (m.da_sua ? ' <span class="tag t-warn">Đã sửa</span>' : ' <span class="tag t-gray">Mặc định</span>') : ' <span class="tag t-info">Tự thêm</span>') +
+        '<div class="note">' + esc(m.van_de || '') + '</div></td><td>' + esc(m.nhom || '') + '</td><td class="btns"><button class="btn o sm" data-sua-mau="' + esc(m.id) + '">Sửa</button>' +
+        (m.da_sua ? '<button class="btn o sm' + (m.mac_dinh ? '' : ' red') + '" data-xoa-mau="' + esc(m.id) + '">' + (m.mac_dinh ? 'Khôi phục' : 'Xóa') + '</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>' +
+      '<div class="modal-foot"><button type="button" class="btn o" data-dong>Đóng</button><button type="button" class="btn" id="b-them-mau">+ Thêm loại tờ trình</button></div>', (h) => { h.parentNode.style.maxWidth = '860px'; });
+    const h = $('modal-body');
+    h.querySelectorAll('[data-sua-mau]').forEach(b => { b.onclick = () => hopSuaMau(R.mau.find(m => m.id === b.dataset.suaMau)); });
+    h.querySelectorAll('[data-xoa-mau]').forEach(b => { b.onclick = async (e) => { const m = R.mau.find(x => x.id === b.dataset.xoaMau);
+      if (!confirm(m.mac_dinh ? 'Khôi phục mẫu "' + m.ten + '" như ban đầu?' : 'Xóa mẫu "' + m.ten + '"? (Tờ trình đã soạn không bị ảnh hưởng)')) return;
+      R.mau = await chay(e.currentTarget, () => api('hc_mau_xoa', { id: m.id })); toast('Đã cập nhật mẫu'); hopMau(); }; });
+    $('b-them-mau').onclick = () => hopSuaMau(null);
+  }
+  function hopSuaMau(m) {
+    const mu = mucMau(m);
+    moHop('<h2>' + (m ? 'Sửa mẫu – ' + esc(m.ten) : 'Thêm loại tờ trình') + '</h2><form id="f-mau"><div class="form-grid">' +
+      o('ten', 'Tên loại tờ trình', { v: m ? m.ten : '', req: 1, full: 1, ph: 'VD: Đề nghị thanh toán sửa chữa' }) + o('nhom', 'Nhóm (gợi ý khi soạn)', { v: m ? m.nhom : '', extra: ' list="dl-nhom-hc"' }) +
+      o('thu_tu', 'Thứ tự', { type: 'number', v: m ? m.thu_tu : 99 }) + o('van_de', 'Vấn đề trình (tự điền)', { v: m ? m.van_de : '', full: 1, ph: 'VD: Thay mới máy lạnh phòng {phòng}' }) +
+      o('kem_theo', 'Văn bản kèm theo (nếu có)', { v: m ? m.kem_theo : '' }) + o('o3', 'Ô 3 (để trống = mặc định)', { v: m ? m.o3 : '', ph: R.o3.join(' / ') }) +
+      MUC.map(([k, nhan, ph]) => '<label class="f full"><span>' + nhan + '</span><textarea name="mu_' + k + '" rows="' + (k === 'de_nghi' || k === 'ly_do' || k === 'chi_tiet' ? 3 : 1) + '" placeholder="' + esc(ph) + '">' + esc(mu[k]) + '</textarea></label>').join('') + '</div>' +
+      '<label class="check"><input type="checkbox" name="an"' + (m && m.an ? ' checked' : '') + '> Ẩn loại này khi soạn tờ trình</label>' +
+      '<div class="note" style="margin-top:8px">Xem thử (chỗ trống chưa điền hiện "…"):</div><div id="mau-xem" style="white-space:pre-wrap;font-family:\'Times New Roman\',serif;font-size:15px;line-height:1.45;border:1px dashed var(--line);border-radius:8px;padding:8px 12px"></div>' +
+      datList('dl-nhom-hc') + '<div class="modal-foot"><button type="button" class="btn o" id="b-mau-lai">‹ Danh sách mẫu</button><button class="btn">Lưu mẫu</button></div></form>', (h) => { h.parentNode.style.maxWidth = '860px'; });
+    const f = $('f-mau'), muc = () => { const x = {}; MUC.forEach(([k]) => { x[k] = f['mu_' + k].value; }); return x; };
+    const xem = () => { $('mau-xem').innerHTML = htmlDam(ghepTomTat(muc(), {}, R.mac_dinh.don_vi)).replace(/\n/g, '<br>'); };
+    MUC.forEach(([k]) => { f['mu_' + k].oninput = xem; }); xem();
+    $('b-mau-lai').onclick = hopMau;
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      R.mau = await chay(e.submitter, () => api('hc_mau_luu', { mau: { id: m ? m.id : '', ten: f.ten.value.trim(), thu_tu: f.thu_tu.value, an: f.an.checked, nhom: f.nhom.value.trim(), van_de: f.van_de.value.trim(), kem_theo: f.kem_theo.value.trim(), o3: f.o3.value.trim(), muc: muc() } }));
+      toast('Đã lưu mẫu'); hopMau();
     };
   }
 
@@ -159,9 +306,9 @@
     f.querySelectorAll('[data-tai-cu]').forEach(b => { b.onclick = (e) => chay(e.currentTarget, async () => { const t = await layTep(b.dataset.taiCu); luuBlob(t.blob, t.ten); }); });
     f.onsubmit = async (e) => {
       e.preventDefault();
-      const t = f.tep.files[0], sc = f.scan.files[0], vb = vbChung(f, d, f.loai.value);
+      const t = f.tep.files[0], vb = vbChung(f, d, f.loai.value);
       if (!vb.ten && t) vb.ten = t.name.replace(/\.[^.]+$/, '');
-      const r = await chay(e.submitter, async () => api('hc_luu', { vb, tep: t ? await docTep(t) : null, scan: sc ? await docTep(sc) : null, bo_scan: !!(f.bo_scan && f.bo_scan.checked) }));
+      const r = await chay(e.submitter, async () => api('hc_luu', { vb, tep: t ? await docTep(t) : null }));
       dongHop(); toast('Đã lưu ' + r.id); L.tab = r.loai; manHanhChinh();
     };
   }
@@ -350,6 +497,6 @@
     };
   }
 
-  Q.HANH_CHINH = { docToTrinh, dungWord, htmlToTrinh }; // dùng cho kiểm thử
+  Q.HANH_CHINH = { docToTrinh, dungWord, htmlToTrinh, ghepTomTat }; // dùng cho kiểm thử
   Object.assign(Q.TUYEN, { 'hanh-chinh': manHanhChinh });
 })();
