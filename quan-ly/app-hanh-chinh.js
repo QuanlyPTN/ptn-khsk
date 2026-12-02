@@ -366,7 +366,7 @@
   function htmlToTrinh(vb) {
     const n = nd(vb), doan = dongND(n.tom_tat).map(l => '<p class="nd">' + htmlDam(l) + '</p>').join('');
     return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(tenTep(vb.ten)) + '</title><style>' +
-      '@page{size:letter;margin:12mm 15mm 8mm 25mm}*{box-sizing:border-box}html{background:#E7EAF1}body{font-family:"Times New Roman",Times,serif;font-size:14pt;color:#000;margin:0}' +
+      '@page{size:letter;margin:12mm 15mm 8mm 25mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}*{box-sizing:border-box}html{background:#E7EAF1}body{font-family:"Times New Roman",Times,serif;font-size:14pt;color:#000;margin:0}' +
       '.trang{background:#fff;width:216mm;min-height:279mm;margin:16px auto;padding:12mm 15mm 8mm 25mm;box-shadow:0 4px 18px rgba(0,0,0,.18);position:relative}' +
       '@media print{html{background:#fff}.trang{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}' +
       '.dau{display:flex;justify-content:space-between;text-align:center;font-weight:bold;font-size:13pt;line-height:1.25}.dau>div:first-child{width:45%}.dau>div:last-child{width:55%}' +
@@ -434,7 +434,7 @@
     if (/^docx$/i.test(ext)) {
       await napZip(); const docx = await napJs(DOCX_PREVIEW, 'docx');
       const d = khungXem(t.ten, '<button class="btn sm" data-x="in">🖨 In</button><button class="btn o sm" data-x="tai">⬇ Tải về</button>'), f = d.querySelector('iframe');
-      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#E7EAF1}@media print{body{background:#fff}.docx-wrapper{background:#fff!important;padding:0!important}.docx-wrapper>section.docx{box-shadow:none!important;margin:0!important}}</style></head><body></body></html>';
+      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>@page{@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}body{margin:0;background:#E7EAF1}@media print{body{background:#fff}.docx-wrapper{background:#fff!important;padding:0!important}.docx-wrapper>section.docx{box-shadow:none!important;margin:0!important}}</style></head><body></body></html>';
       await new Promise(ok => { f.onload = ok; });
       await docx.renderAsync(t.blob, f.contentDocument.body, f.contentDocument.head, { inWrapper: true, ignoreLastRenderedPageBreak: true, breakPages: true });
       d.querySelector('[data-x=in]').onclick = () => f.contentWindow.print(); d.querySelector('[data-x=tai]').onclick = () => luuBlob(t.blob, t.ten);
