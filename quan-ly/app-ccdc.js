@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const Q = window.PTN_QL;
-  const { $, api, chay, trang, moHop, dongHop, o, giaTri, esc, toast, ngayVN, coQuyen, fmt, boDau, napXlsx } = Q;
+  const { $, api, chay, trang, moHop, dongHop, o, giaTri, esc, toast, ngayVN, coQuyen, fmt, boDau, napXlsx, dsPhongChon } = Q;
   let D = null, KK = false; // KK: đang ở chế độ kiểm kê
   const xl = () => coQuyen('tai-san', 'xu_ly');
   const lech = (x) => x.kk_sl != null && x.kk_sl !== x.sl;
@@ -22,17 +22,14 @@
     $('main').querySelector('h1').innerHTML = 'Sổ công cụ dụng cụ năm <select id="cc-nam" class="sm" style="font-size:inherit;font-weight:700">' +
       D.cac_nam.map(n => '<option' + (n === D.nam ? ' selected' : '') + '>' + n + '</option>').join('') + (xl() ? '<option value="+">+ Tạo sổ năm…</option>' : '') + '</select>';
     $('cc-nam').onchange = (e) => { if (e.target.value === '+') { e.target.value = D.nam; return hopTaoNam(); } location.hash = '#/ccdc/' + e.target.value; };
-    const P = {}, V = {}; D.ds.forEach(x => { if (x.phong) P[x.phong] = (P[x.phong] || 0) + 1; else if (x.vi_tri) V[x.vi_tri] = (V[x.vi_tri] || 0) + 1; });
-    nd.innerHTML = '<p class="note">Sổ theo mẫu <b>"SỔ CÔNG CỤ DỤNG CỤ"</b> của Trường. Mã vị trí giữ như sổ (VD 1F04.02); cột Phòng là phòng trên web tương ứng. ' +
+    nd.innerHTML = '<p class="note">Sổ theo mẫu <b>"SỔ CÔNG CỤ DỤNG CỤ"</b> của Trường. Mã vị trí giữ như sổ (VD 1F04.02); phòng chọn ở ✎ Sửa (giống Tài sản) – chưa chọn thì lấy theo mã vị trí. ' +
       'Kiểm kê: chọn vị trí → bấm <b>✓ Kiểm kê</b> → sửa SL thực tế nếu khác sổ → <b>Lưu kiểm kê</b>.</p>' +
       '<div class="btns" style="margin:10px 0">' + (xl() ? '<button class="btn sm" id="cc-them">+ Thêm dòng</button><label class="btn o sm">⇪ Tải file sổ lên<input type="file" id="x-file" accept=".xls,.xlsx" hidden></label><button class="btn o sm" id="cc-kk">✓ Kiểm kê</button>' : '') +
       '<button class="btn o sm" id="cc-xuat">⇩ Xuất sổ Excel theo mẫu</button><button class="btn o sm" id="cc-mau">⇩ File mẫu trống</button></div>' +
-      '<div class="tools"><input type="search" id="cc-q" placeholder="Tìm tên, mã CCDC, mã KT, thông số…"><select id="cc-loc"><option value="">Mọi vị trí</option>' +
-      Object.keys(P).sort().map(k => '<option value="p:' + esc(k) + '">Phòng ' + esc(k) + ' (' + P[k] + ')</option>').join('') +
-      Object.keys(V).sort().map(k => '<option value="v:' + esc(k) + '">' + esc(k) + ' (' + V[k] + ')</option>').join('') + '</select>' +
+      '<div class="tools"><input type="search" id="cc-q" placeholder="Tìm tên, mã CCDC, mã KT, thông số…"><select id="cc-loc"></select>' +
       '<select id="cc-tt"><option value="">Mọi tình trạng kiểm kê</option><option value="chua">Chưa kiểm</option><option value="da">Đã kiểm</option><option value="lech">Thực tế khác sổ</option></select></div>' +
       '<div id="cc-kk-thanh"></div><div id="cc-tong" class="note" style="margin:6px 0"></div><div id="cc-ds"></div>';
-    if (loc0) $('cc-loc').value = loc0;
+    veLoc(); if (loc0) $('cc-loc').value = loc0;
     $('cc-q').oninput = veDS; $('cc-loc').onchange = veDS; $('cc-tt').onchange = veDS;
     const nx = $('b-xuat-trang'); if (nx) { nx.textContent = '⇩ Xuất sổ Excel theo mẫu'; nx.onclick = hopXuat; } // nút chung chỉ chép bảng (không theo mẫu sổ)
     $('cc-xuat').onclick = hopXuat; $('cc-mau').onclick = () => chay(null, () => xuat([], 'trong'));
@@ -43,7 +40,13 @@
     }
     veDS();
   }
-  async function taiLai() { const y = window.scrollY, q = $('cc-q').value, l = $('cc-loc').value, t = $('cc-tt').value; D = await api('ccdc_ds', { nam: D.nam }); $('cc-q').value = q; $('cc-loc').value = l; $('cc-tt').value = t; veDS(); window.scrollTo(0, y); }
+  async function taiLai() { const y = window.scrollY, q = $('cc-q').value, l = $('cc-loc').value, t = $('cc-tt').value; D = await api('ccdc_ds', { nam: D.nam }); veLoc(); $('cc-q').value = q; $('cc-loc').value = l; $('cc-tt').value = t; veDS(); window.scrollTo(0, y); }
+  // danh sách lọc vị trí: phòng (đã chọn hoặc suy ra từ mã vị trí) + mã vị trí chưa khớp phòng – dựng lại sau mỗi lần lưu
+  function veLoc() {
+    const P = {}, V = {}; D.ds.forEach(x => { if (x.phong) P[x.phong] = (P[x.phong] || 0) + 1; else if (x.vi_tri) V[x.vi_tri] = (V[x.vi_tri] || 0) + 1; });
+    $('cc-loc').innerHTML = '<option value="">Mọi vị trí</option>' + Object.keys(P).sort().map(k => '<option value="p:' + esc(k) + '">Phòng ' + esc(k) + ' (' + P[k] + ')</option>').join('') +
+      Object.keys(V).sort().map(k => '<option value="v:' + esc(k) + '">' + esc(k) + ' (' + V[k] + ')</option>').join('');
+  }
   function dangLoc() {
     const q = boDau($('cc-q').value.trim()), loc = $('cc-loc').value, tt = $('cc-tt').value;
     return D.ds.filter(x => hopLoc(x, loc) && (!q || boDau([x.ten, x.ma, x.ma_kt, x.thong_so, x.vi_tri, x.phong, x.ghi_chu].join(' ')).indexOf(q) >= 0) &&
@@ -80,10 +83,11 @@
       chay(e.target, async () => { await api('ccdc_xoa', { ids: [x.id] }); toast('Đã xóa'); await taiLai(); }); }; });
   }
   function hopSua(x) {
-    x = x || { dvt: 'cái', sl: 1 };
+    const loc = $('cc-loc') ? $('cc-loc').value : '';
+    x = x || { dvt: 'cái', sl: 1, phong: loc.indexOf('p:') === 0 ? loc.slice(2) : '' };
     moHop('<h2>' + (x.id ? 'Sửa công cụ dụng cụ' : 'Thêm vào sổ CCDC năm ' + esc(D.nam)) + '</h2><form id="cc-f" class="form-grid">' +
-      o('ma', 'Mã CCDC', { v: x.ma }) + o('ma_kt', 'Mã KT', { v: x.ma_kt }) + o('vi_tri', 'Mã vị trí (VD 1F04.02)', { v: x.vi_tri }) + o('dvt', 'ĐVT', { v: x.dvt }) +
-      o('ten', 'Tên CCDC', { v: x.ten, req: 1, full: 1 }) + o('thong_so', 'Thông số kỹ thuật', { v: x.thong_so, area: 1, full: 1 }) + o('nuoc_sx', 'Nước SX', { v: x.nuoc_sx }) +
+      o('ma', 'Mã CCDC', { v: x.ma }) + o('ma_kt', 'Mã KT', { v: x.ma_kt }) + o('phong', 'Phòng', { select: dsPhongChon('— Chưa xếp phòng —'), v: x.phong }) + o('vi_tri', 'Mã vị trí theo sổ (VD 1F04.02)', { v: x.vi_tri }) +
+      o('ten', 'Tên CCDC', { v: x.ten, req: 1, full: 1 }) + o('thong_so', 'Thông số kỹ thuật', { v: x.thong_so, area: 1, full: 1 }) + o('nuoc_sx', 'Nước SX', { v: x.nuoc_sx }) + o('dvt', 'ĐVT', { v: x.dvt }) +
       o('sl', 'Số lượng', { type: 'number', v: x.sl, extra: ' min="0" step="any"' }) + o('ghi_chu', 'Ghi chú', { v: x.ghi_chu }) + o('da_kt', 'Đã kiểm tra (ghi như sổ, VD "BTH-2026")', { v: x.da_kt }) +
       '<div class="modal-foot full"><button type="button" class="btn o" data-dong>Hủy</button><button class="btn">Lưu</button></div></form>', (m) => {
       m.querySelector('#cc-f').onsubmit = async (e) => { e.preventDefault(); await chay(e.submitter, () => api('ccdc_luu', { nam: D.nam, d: Object.assign(giaTri(e.target), { id: x.id || '' }) })); dongHop(); toast('Đã lưu'); await taiLai(); };
