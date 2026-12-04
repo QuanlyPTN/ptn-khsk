@@ -413,11 +413,18 @@
     let f = '';
     switch (qr) {
       case 'QR1':
-        f = chon('noi_dung', 'Nội dung đăng ký', ['Mượn phòng', 'Mượn thiết bị – dụng cụ', 'Mượn phòng + thiết bị – dụng cụ'], { v: 'Mượn phòng', req: 1 }) +
-          chonPhongNhom('Phòng (chọn được nhiều phòng)', { req: 1 }) + nhap('ngay', 'Ngày sử dụng', { type: 'date', v: homNay(), req: 1 }) +
-          '<div class="hai">' + nhap('gio_bd', 'Giờ bắt đầu', { type: 'time', v: gioNay(), req: 1 }) + nhap('gio_kt', 'Giờ trả', { type: 'time', v: gioNay(180), req: 1 }) + '</div>' +
-          '<div id="o-tb"></div><div id="o-khung"></div>' + truong('Thiết bị, dụng cụ cần mượn thêm', '<div class="h">Tên, số lượng (bắt buộc), ghi chú – mỗi thứ một khung.</div><div id="dc-them"></div><button type="button" class="lnk" id="them-dc">+ Thêm thiết bị, dụng cụ</button>') + nhap('muc_dich', 'Mục đích sử dụng', { req: 1 }) +
-          nhap('gvhd', 'Giảng viên hướng dẫn / giảng viên dạy thực hành');
+        { // Mục đích sử dụng: đồ án / NCKH (hồ sơ QR7 có tên mình) → chỉ phòng, thiết bị đã đăng ký; nội dung khác → phòng quản lý (S.dm.phong_qr1); giảng viên chọn mọi phòng
+          const pql = (S.dm.phong_qr1 || []).join(', ');
+          const muc = (gv ? [] : ds).map(x => ['hs:' + x.id, '<b>Đồ án / NCKH ' + esc(x.id) + '</b> – ' + esc(x.ten)])
+            .concat([['ngoai_gio', 'Đăng ký thí nghiệm ngoài giờ lớp thực hành <span class="note">(sắp triển khai)</span>', 1], ['khac', 'Nội dung khác']]);
+          f = chon('noi_dung', 'Nội dung đăng ký', ['Mượn phòng', 'Mượn thiết bị – dụng cụ', 'Mượn phòng + thiết bị – dụng cụ'], { v: 'Mượn phòng', req: 1 }) +
+            chon('muc', 'Mục đích sử dụng', muc, { v: !gv && ds.length ? 'hs:' + ds[0].id : 'khac', req: 1,
+              h: gv ? '' : 'Đồ án / NCKH: chỉ mượn được phòng, thiết bị đã đăng ký trong hồ sơ QR7. Nội dung khác: mượn phòng, thiết bị tại ' + esc(pql) + '.' }) +
+            '<div id="o-muc"></div>' + nhap('ngay', 'Ngày sử dụng', { type: 'date', v: homNay(), req: 1 }) +
+            '<div class="hai">' + nhap('gio_bd', 'Giờ bắt đầu', { type: 'time', v: gioNay(), req: 1 }) + nhap('gio_kt', 'Giờ trả', { type: 'time', v: gioNay(180), req: 1 }) + '</div>' +
+            '<div id="o-tb"></div><div id="o-khung"></div><div id="o-dc-them">' + truong('Thiết bị, dụng cụ cần mượn thêm', '<div class="h">Tên, số lượng (bắt buộc), ghi chú – mỗi thứ một khung.</div><div id="dc-them"></div><button type="button" class="lnk" id="them-dc">+ Thêm thiết bị, dụng cụ</button>') + '</div>' +
+            nhap('gvhd', 'Giảng viên hướng dẫn / giảng viên dạy thực hành');
+        }
         break;
       case 'QR2':
         { // thiết bị phòng D11.01 (kho thiết bị cho mượn) + gõ tay thiết bị ngoài danh sách; Dùng cho thay cho "Mục đích sử dụng"
@@ -501,8 +508,31 @@
     form.khungThieu = () => [...form.querySelectorAll('[name=thiet_bi]:checked')].map(i => S.dm.thiet_bi.find(t => t.id === i.value)).filter(t => t && t.khung_gio && !(KH[t.id] || []).length).map(t => t.ten);
     const phongChon = () => [...form.querySelectorAll('[name=phong]:checked')].map(i => i.value);
     // thiết bị của các phòng đã chọn (giữ lựa chọn cũ khi đổi phòng)
-    const veTB = () => { if (!$('o-tb')) return; const ps = phongChon(), cu = [...form.querySelectorAll('[name=thiet_bi]:checked')].map(i => i.value);
-      $('o-tb').innerHTML = ps.length ? chon('thiet_bi', 'Thiết bị sử dụng (nếu có)', [].concat(...ps.map(p => dsTB(p).map(t => [t[0], (ps.length > 1 ? '<span class="note">' + esc(p) + ' · </span>' : '') + t[1], t[2]]))), { nhieu: 1, v: cu }) : ''; };
+    const hsQR1 = () => qr === 'QR1' && form.dataset.muc === 'hs' ? ds.find(y => y.id === form.dataset.hs) : null;
+    const veTB = () => { if (!$('o-tb')) return; const ps = phongChon(), cu = [...form.querySelectorAll('[name=thiet_bi]:checked')].map(i => i.value), x = hsQR1(), gioi = x ? x.thiet_bi || [] : null;
+      $('o-tb').innerHTML = ps.length ? chon('thiet_bi', x ? 'Thiết bị đã đăng ký trong hồ sơ ' + esc(x.id) + ' (chọn thiết bị cần dùng)' : 'Thiết bị sử dụng (nếu có)',
+        [].concat(...ps.map(p => dsTB(p).filter(t => !gioi || gioi.indexOf(t[0]) >= 0).map(t => [t[0], (ps.length > 1 ? '<span class="note">' + esc(p) + ' · </span>' : '') + t[1], t[2]]))), { nhieu: 1, v: cu }) : ''; };
+    // QR1 – khung dưới "Mục đích sử dụng": đồ án → thông tin hồ sơ, phòng đã đăng ký; nội dung khác → ô nội dung + phòng quản lý
+    const veMuc = () => {
+      const box = $('o-muc'); if (!box) return;
+      const m = (form.querySelector('[name=muc]:checked') || {}).value || 'khac', x = m.indexOf('hs:') === 0 ? ds.find(y => y.id === m.slice(3)) : null;
+      const nd = (form.querySelector('[name=muc_dich]') || {}).value || '', tenP = (p) => '<b>' + esc(p) + '</b> – ' + esc((S.dm.phong.find(q => q.ma === p) || {}).ten || '');
+      form.dataset.muc = x ? 'hs' : 'khac'; form.dataset.hs = x ? x.id : '';
+      if (x) {
+        const tb = x.thiet_bi || [], ps = String(x.phong || '').split(/\s*,\s*/).filter(Boolean).concat(tb.map(id => (S.dm.thiet_bi.find(t => t.id === id) || {}).phong).filter(Boolean)).filter((v, i, a) => a.indexOf(v) === i);
+        box.innerHTML = '<div class="pre">Hồ sơ <b>' + esc(x.id) + '</b> – ' + esc(x.ten) + (x.gvhd ? '<br>GVHD: ' + esc(x.gvhd) : '') + '<br>Phòng đã đăng ký: <b>' + esc(ps.join(', ') || 'chưa có') + '</b> · thiết bị đã đăng ký: <b>' + tb.length + '</b></div>' +
+          (ps.length ? chon('phong', 'Phòng (chọn được nhiều phòng)', ps.map(p => [p, tenP(p)]), { nhieu: 1, v: ps.length === 1 ? ps : [], req: 1 }) : '<div class="warn">Hồ sơ chưa đăng ký phòng – liên hệ PTN bổ sung hồ sơ QR7.</div>') +
+          nhap('muc_dich', 'Nội dung công việc (không bắt buộc)', { v: nd, ph: 'VD: chạy mẫu đợt 2' });
+        const g = form.querySelector('[name=gvhd]'); if (g && !g.value && x.gvhd) g.value = x.gvhd;
+      } else {
+        const pql = S.dm.phong_qr1 || [];
+        box.innerHTML = nhap('muc_dich', 'Ghi rõ nội dung sử dụng', { v: nd, req: 1 }) + (gv ? chonPhongNhom('Phòng (chọn được nhiều phòng)', { req: 1 })
+          : chon('phong', 'Phòng (chọn được nhiều phòng)', pql.map(p => [p, tenP(p)]), { nhieu: 1, v: pql.length === 1 ? pql : [], req: 1, h: 'Nội dung khác chỉ mượn phòng, thiết bị tại phòng quản lý. Phòng khác: đăng ký trong hồ sơ đồ án / NCKH (QR7).' }));
+        if (gv) ganNhomPhong(form);
+      }
+      if ($('o-dc-them')) $('o-dc-them').classList.toggle('hide', !!x);
+      danhDau(box); khongTuDien(box);
+    };
     // mỗi phòng đã chọn một sơ đồ tủ (chọn một tủ trống / phòng)
     const veTu = () => {
       const cu = {}; form.querySelectorAll('[name^="tu_"]:checked').forEach(i => { cu[i.name] = i.value; });
@@ -554,7 +584,8 @@
     if (qr === 'QR6' && chonSan) veTu(); // mở từ mã QR của khu tủ: hiện sơ đồ tủ ngay
     form.addEventListener('change', (e) => {
       if (e.target.name === 'phong') { if (qr === 'QR6') veTu(); else veTB(); }
-      if (qr === 'QR1' && ['phong', 'thiet_bi', 'ngay'].indexOf(e.target.name) >= 0) veKhung();
+      if (qr === 'QR1' && e.target.name === 'muc') { veMuc(); veTB(); }
+      if (qr === 'QR1' && ['phong', 'thiet_bi', 'ngay', 'muc'].indexOf(e.target.name) >= 0) veKhung();
       if (e.target.name === 'lop_hp' || e.target.name === 'nhanh' || e.target.name === 'hs_chon' || e.target.name === 'hs_ma') veDong();
       if (e.target.name === 'dung_cho') { $('o-lop').classList.toggle('hide', e.target.value !== 'lop'); $('o-hs').classList.toggle('hide', e.target.value !== 'hs'); if ($('o-ca-nhan')) $('o-ca-nhan').classList.toggle('hide', e.target.value !== 'ca_nhan'); }
     });
@@ -570,6 +601,7 @@
     // tắt tự điền / gợi ý của trình duyệt (điện thoại hay chép dữ liệu đã gõ trước vào ô mới)
     function khongTuDien(root) { root.querySelectorAll('input:not([type=checkbox]):not([type=radio]), textarea').forEach(i => { i.setAttribute('autocomplete', 'off'); i.setAttribute('autocorrect', 'off'); i.setAttribute('spellcheck', 'false'); }); }
     khongTuDien(form);
+    if (qr === 'QR1') { veMuc(); veTB(); }
     const docDong = (hop) => [...document.querySelectorAll('#' + hop + ' .tb-khac')].map(r => { const o = {}; r.querySelectorAll('[data-k]').forEach(i => { o[i.dataset.k] = i.value.trim(); }); return o; }).filter(x => x.ten);
     khungDong('tb-khac', 'them-tb-khac', 'Tên thiết bị (model, hãng)', true);
     khungDong('dc-them', 'them-dc', 'Tên thiết bị / dụng cụ');
@@ -597,7 +629,9 @@
           if (v.den_ngay > max) { $('err').textContent = 'Mượn thiết bị dài ngày tối đa 03 tháng – ngày trả muộn nhất ' + max.split('-').reverse().join('/'); return; } }
         if (v.dung_cho === 'lop' && !v.lop_hp && !v.mon_tu_nhap) { $('err').textContent = 'Chọn (hoặc gõ) môn thực hành – giảng viên'; return; }
       }
-      if (qr === 'QR1') { d.dung_cu = docDong('dc-them'); const thieu = d.dung_cu.find(x => !(+x.sl > 0)); if (thieu) { $('err').textContent = 'Nhập số lượng cho "' + thieu.ten + '"'; return; }
+      if (qr === 'QR1') { d.muc = form.dataset.muc || 'khac'; if (d.muc === 'hs') d.hs = form.dataset.hs; else delete d.hs;
+        if (d.muc === 'khac' && !(v.muc_dich || '').trim()) { $('err').textContent = 'Ghi rõ nội dung sử dụng'; return; } }
+      if (qr === 'QR1') { d.dung_cu = form.dataset.muc === 'hs' ? [] : docDong('dc-them'); const thieu = d.dung_cu.find(x => !(+x.sl > 0)); if (thieu) { $('err').textContent = 'Nhập số lượng cho "' + thieu.ten + '"'; return; }
         const kt = form.khungThieu(); if (kt.length) { $('err').textContent = 'Chọn khung giờ cho thiết bị "' + kt[0] + '"'; return; } d.khung = form.khungChon(); }
       if (['QR1', 'QR4', 'QR5', 'QR6'].indexOf(qr) >= 0 && !(v.phong || []).length) { $('err').textContent = 'Chọn ít nhất một phòng'; return; }
       if (qr === 'QR6') { // mỗi phòng một tủ
