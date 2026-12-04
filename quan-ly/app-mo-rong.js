@@ -103,7 +103,7 @@
     const tabs = Object.keys(QR_TEN).map(k => '<a class="btn sm ' + (k === qr ? 'chon' : 'o') + '" href="' + (k === 'QR7' ? '#/de-tai' : '#/don/' + k) + '" title="' + esc(QR_TEN[k]) + '">' + k + '</a>').join('');
     const nd = trang('Đơn ' + qr + ' · ' + esc(QR_TEN[qr]), '<button class="btn o sm" id="b-xuat" title="Theo tháng đang chọn (hoặc tất cả)">Xuất Excel / in</button>', '<span class="btns">' + tabs + '</span>');
     const ds = await api('don_ds', { qr }); S.cache.don = ds;
-    const laNG = (d) => d.nd && d.nd.muc === 'ngoai_gio', locNG = () => !!($('f-ng') && $('f-ng').checked);
+    const laNG = (d) => d.nd && (d.nd.muc === 'ngoai_gio' || d.nd.muc === 'ngd'), locNG = () => !!($('f-ng') && $('f-ng').checked);
     const dem = (f) => ds.filter(f).length, mo = (d) => ['Đã trả – hoàn tất', 'Đã cấp phát', 'Từ chối'].indexOf(d.trang_thai) < 0;
     nd.innerHTML = '<div class="tools"><input type="search" id="q" placeholder="Tìm tên, MSSV, mã đơn, phòng, nội dung…"><select id="f-tt">' +
       [['chua', 'Chưa xong (' + dem(mo) + ')'], ['Chờ duyệt', 'Chờ duyệt (' + dem(d => d.trang_thai === 'Chờ duyệt') + ')'], ['Đã duyệt', 'Đã duyệt (' + dem(d => d.trang_thai === 'Đã duyệt') + ')'],
@@ -119,7 +119,7 @@
         (tt === '' || (tt === 'chua' ? mo(d) : tt === 'dang' ? (d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') : tt === 'qh' ? d.qua_han : d.trang_thai === tt)));
       $('kq').innerHTML = !l.length ? '<div class="card empty">Không có đơn nào.</div>' : '<div class="tbl-wrap"><table><thead><tr>' + (duocXoa() ? '<th style="width:28px"><input type="checkbox" id="chon-het-don" title="Chọn tất cả đơn đang hiện"></th>' : '') + '<th>Mã đơn</th><th>Gửi lúc</th><th>Người đăng ký</th>' + (qr === 'QR1' ? '<th>Phòng</th><th>Thiết bị – dụng cụ mượn thêm</th>' : '<th>Nội dung</th>') + '<th>Thời gian</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
         l.slice(0, 500).map(d => '<tr class="click" data-id="' + esc(d.id) + '">' + (duocXoa() ? '<td><input type="checkbox" data-chon-don="' + esc(d.id) + '"></td>' : '') + '<td class="mono">' + esc(d.id) + '</td><td style="white-space:nowrap">' + ngayVN(d.tg) + '</td><td><b>' + esc(d.ho_ten) + '</b><div class="note">' + esc(d.ma_so + ' · ' + d.doi_tuong) + '</div>' +
-          (d.nghi ? '<span class="tag t-bad" title="Một máy gửi cho nhiều người, hoặc một người gửi từ nhiều máy">⚠ nghi đăng ký thay</span>' : '') + (d.nd.dang_ky_thay ? ' <span class="tag t-gray">SV đăng ký thay GV</span>' : '') + (laNG(d) ? ' <span class="tag t-warn" title="' + esc(d.nd.xn_txt || '') + '">🌙 ngoài giờ</span>' : '') + '</td>' + (qr === 'QR1'
+          (d.nghi ? '<span class="tag t-bad" title="Một máy gửi cho nhiều người, hoặc một người gửi từ nhiều máy">⚠ nghi đăng ký thay</span>' : '') + (d.nd.dang_ky_thay ? ' <span class="tag t-gray">SV đăng ký thay GV</span>' : '') + (laNG(d) ? ' <span class="tag t-warn" title="' + esc(d.nd.xn_txt || '') + '">🌙 ' + (d.nd.muc === 'ngd' ? 'buổi ngoài giờ – đợt ' + esc(d.nd.ngd) : 'đợt ngoài giờ') + '</span>' : '') + '</td>' + (qr === 'QR1'
             ? '<td style="white-space:nowrap">' + dsPhongDon(d).map(x => '<div><b>' + esc(x) + '</b></div>').join('') + '</td><td>' +
               (dsMuonThem(d).length ? dsMuonThem(d).map(x => '<div>• ' + esc(x) + '</div>').join('') : '<div class="note">—</div>') +
               (mucDichQR1(d) ? '<div class="note" style="margin-top:4px">' + esc(mucDichQR1(d)) + '</div>' : '') + '</td>'
@@ -166,7 +166,7 @@
   const TINH_TRANG_TRA = { QR1: ['Bình thường', 'Hư hỏng', 'Thiếu'], QR2: ['Bình thường', 'Hỏng – chờ sửa', 'Thiếu phụ kiện'], QR4: ['Bình thường', 'Chưa vệ sinh', 'Hư hỏng'], QR5: ['Bình thường', 'Bất thường – hư hỏng'] };
   const ND_TEN = { noi_dung: 'Nội dung', muc_dich: 'Mục đích', gvhd: 'GVHD / GV dạy', dung_cu: 'Thiết bị, dụng cụ mượn thêm', so_nguoi: 'Số người', tinh_trang_truoc: 'Tình trạng trước', tinh_trang_sau: 'Tình trạng sau',
     ten_mon: 'Môn thực hành', khong_bb: 'Không ghi vào biên bản', de_tai: 'Đề tài', dung_cho: 'Dùng cho',
-    ghi_chu_sau: 'Mô tả sau sử dụng', do_dung: 'Đồ dùng trong tủ', bai: 'Bài thực hành', ly_do: 'Lý do cấp bổ sung', noi_su_dung: 'Nơi sử dụng', hoc_phan: 'Học phần / lớp', ghi_chu: 'Ghi chú', dang_ky_thay: 'Lưu ý', so_lan_doi: 'Số lần đã đòi trả', nhanh: 'Mượn cho', ten_mon: 'Môn thực hành', ten_hs: 'Đề tài', lop_th: 'Lớp – nhóm', nhom_txt: 'Nhóm sinh viên (ngoài giờ)', xn_txt: 'Xác nhận GV (ngoài giờ)' };
+    ghi_chu_sau: 'Mô tả sau sử dụng', do_dung: 'Đồ dùng trong tủ', bai: 'Bài thực hành', ly_do: 'Lý do cấp bổ sung', noi_su_dung: 'Nơi sử dụng', hoc_phan: 'Học phần / lớp', ghi_chu: 'Ghi chú', dang_ky_thay: 'Lưu ý', so_lan_doi: 'Số lần đã đòi trả', nhanh: 'Mượn cho', ten_mon: 'Môn thực hành', ten_hs: 'Đề tài', lop_th: 'Lớp – nhóm', nhom_txt: 'Nhóm sinh viên (ngoài giờ)', xn_txt: 'Xác nhận GV (ngoài giờ)', ngd: 'Theo đợt ngoài giờ' };
   const DUNG_CHO = { lop: 'Lớp thực hành', hs: 'Đồ án / đề tài của sinh viên', ca_nhan: 'Đề tài cá nhân' }; // QR2
   async function hopDon(id) {
     const d = await api('don_ct', { id }), dsId = S.cache.donIds || [], vt = dsId.indexOf(id);
