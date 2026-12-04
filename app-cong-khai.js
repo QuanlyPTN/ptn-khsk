@@ -512,8 +512,11 @@
     const phongLop = (l) => { const ds = String(l.phong || '').split(/[\s,;]+/).map(chuanP); return S.dm.phong.map(p => p.ma).filter(p => ds.indexOf(chuanP(p)) >= 0); }; // phòng của lớp (TKB) có trong danh mục
     const hsQR1 = () => qr === 'QR1' && form.dataset.muc === 'hs' ? ds.find(y => y.id === form.dataset.hs) : null;
     const veTB = () => { if (!$('o-tb')) return; const ps = phongChon(), cu = [...form.querySelectorAll('[name=thiet_bi]:checked')].map(i => i.value), x = hsQR1(), gioi = x ? x.thiet_bi || [] : null;
-      $('o-tb').innerHTML = ps.length ? chon('thiet_bi', x ? 'Thiết bị đã đăng ký trong hồ sơ ' + esc(x.id) + ' (chọn thiết bị cần dùng)' : 'Thiết bị sử dụng (nếu có)',
-        [].concat(...ps.map(p => dsTB(p).filter(t => !gioi || gioi.indexOf(t[0]) >= 0).map(t => [t[0], (ps.length > 1 ? '<span class="note">' + esc(p) + ' · </span>' : '') + t[1], t[2]]))), { nhieu: 1, v: cu }) : ''; };
+      $('o-tb').innerHTML = ps.length ? chon('thiet_bi', x ? 'Thiết bị đã đăng ký trong hồ sơ ' + esc(x.id) + ' (chọn thiết bị cần dùng)' + (ps.some(p => pChung().indexOf(p) >= 0) ? ' + thiết bị phòng dùng chung' : '') : 'Thiết bị sử dụng (nếu có)',
+        [].concat(...ps.map(p => dsTB(p).filter(t => !gioi || gioi.indexOf(t[0]) >= 0 || pChung().indexOf(p) >= 0).map(t => [t[0], (ps.length > 1 ? '<span class="note">' + esc(p) + ' · </span>' : '') + t[1], t[2]]))), { nhieu: 1, v: cu }) : ''; hienDC(); };
+    // phòng dùng chung (điều phối: S.dm.phong_qr1) – đồ án / thực hành chọn thêm được; khung "mượn thêm" hiện khi không phải đồ án hoặc có chọn phòng dùng chung
+    const pChung = () => qr === 'QR1' ? S.dm.phong_qr1 || [] : [];
+    const hienDC = () => { if ($('o-dc-them')) $('o-dc-them').classList.toggle('hide', !!hsQR1() && !phongChon().some(p => pChung().indexOf(p) >= 0)); };
     // QR1 – khung dưới "Mục đích sử dụng": đồ án → thông tin hồ sơ, phòng đã đăng ký; nội dung khác → ô nội dung + phòng quản lý
     // ô giảng viên: tự điền theo hồ sơ / lớp; chỉ thay khi ô trống hoặc còn giá trị đã tự điền (không đè chữ người dùng gõ)
     const dienGV = (ten) => { const g = form.querySelector('[name=gvhd]'); if (!g || !ten) return; if (!g.value || g.value === g.dataset.tuDien) { g.value = ten; g.dataset.tuDien = ten; } };
@@ -521,18 +524,20 @@
       const box = $('o-muc'); if (!box) return;
       const m = (form.querySelector('[name=muc]:checked') || {}).value || 'khac', x = m.indexOf('hs:') === 0 ? ds.find(y => y.id === m.slice(3)) : null;
       const nd = (form.querySelector('[name=muc_dich]') || {}).value || '', tenP = (p) => '<b>' + esc(p) + '</b> – ' + esc((S.dm.phong.find(q => q.ma === p) || {}).ten || '');
+      const pc = pChung(), them = (ps) => ps.concat(pc.filter(p => ps.indexOf(p) < 0)), tenP2 = (p, rieng) => tenP(p) + (rieng.indexOf(p) < 0 ? ' <span class="note">(phòng dùng chung)</span>' : '');
+      const oPhong = (ps) => chon('phong', 'Phòng (chọn được nhiều phòng)', them(ps).map(p => [p, tenP2(p, ps)]), { nhieu: 1, v: ps.length === 1 ? ps : [], req: 1, h: 'Phòng dùng chung ' + esc(pc.join(', ')) + ': mượn được mọi thiết bị, dụng cụ của phòng.' });
       form.dataset.muc = x ? 'hs' : m === 'th' ? 'th' : 'khac'; form.dataset.hs = x ? x.id : '';
       if (m === 'th') { // học thực hành: chọn lớp học phần (TKB học kỳ) → chỉ phòng của lớp
         const cu = (form.querySelector('[name=lop_hp]') || {}).value || '', l = S.dm.lop.find(y => y.ma_lhp === cu), ps = l ? phongLop(l) : [];
         box.innerHTML = S.dm.lop.length ? chonO('lop_hp', 'Lớp học phần thực hành', S.dm.lop.map(y => [y.ma_lhp, y.ten_mon + ' – ' + y.lop + (y.nhom ? ' nhóm ' + y.nhom : '') + (y.gv ? ' – ' + y.gv : '') + (y.phong ? ' (' + y.phong + ')' : '')]), { v: cu, req: 1, h: 'Theo thời khóa biểu học kỳ ' + esc(S.dm.hk || '') })
-          + (l ? (ps.length ? chon('phong', 'Phòng (chọn được nhiều phòng)', ps.map(p => [p, tenP(p)]), { nhieu: 1, v: ps.length === 1 ? ps : [], req: 1 }) : '<div class="warn">Lớp chưa có phòng trong thời khóa biểu – liên hệ PTN.</div>') : '')
+          + (l ? (ps.length ? '' : '<div class="warn">Phòng của lớp trong thời khóa biểu chưa có trong danh mục – chỉ chọn được phòng dùng chung; liên hệ PTN.</div>') + oPhong(ps) : '')
           + nhap('muc_dich', 'Nội dung công việc (không bắt buộc)', { v: nd, ph: 'VD: chuẩn bị mẫu bài 3' })
           : '<div class="warn">Chưa có thời khóa biểu thực hành học kỳ này – chọn "Nội dung khác" hoặc liên hệ PTN.</div>';
         dienGV(l && l.gv);
       } else if (x) {
         const tb = x.thiet_bi || [], ps = String(x.phong || '').split(/\s*,\s*/).filter(Boolean).concat(tb.map(id => (S.dm.thiet_bi.find(t => t.id === id) || {}).phong).filter(Boolean)).filter((v, i, a) => a.indexOf(v) === i);
         box.innerHTML = '<div class="pre">Hồ sơ <b>' + esc(x.id) + '</b> – ' + esc(x.ten) + (x.gvhd ? '<br>GVHD: ' + esc(x.gvhd) : '') + '<br>Phòng đã đăng ký: <b>' + esc(ps.join(', ') || 'chưa có') + '</b> · thiết bị đã đăng ký: <b>' + tb.length + '</b></div>' +
-          (ps.length ? chon('phong', 'Phòng (chọn được nhiều phòng)', ps.map(p => [p, tenP(p)]), { nhieu: 1, v: ps.length === 1 ? ps : [], req: 1 }) : '<div class="warn">Hồ sơ chưa đăng ký phòng – liên hệ PTN bổ sung hồ sơ QR7.</div>') +
+          (ps.length ? '' : '<div class="warn">Hồ sơ chưa đăng ký phòng riêng – chỉ chọn được phòng dùng chung; cần phòng khác liên hệ PTN bổ sung hồ sơ QR7.</div>') + oPhong(ps) +
           nhap('muc_dich', 'Nội dung công việc (không bắt buộc)', { v: nd, ph: 'VD: chạy mẫu đợt 2' });
         dienGV(x.gvhd);
       } else {
@@ -541,7 +546,7 @@
           : chon('phong', 'Phòng (chọn được nhiều phòng)', pql.map(p => [p, tenP(p)]), { nhieu: 1, v: pql.length === 1 ? pql : [], req: 1, h: 'Nội dung khác chỉ mượn phòng, thiết bị tại phòng quản lý. Phòng khác: đăng ký trong hồ sơ đồ án / NCKH (QR7).' }));
         if (gv) ganNhomPhong(form);
       }
-      if ($('o-dc-them')) $('o-dc-them').classList.toggle('hide', !!x);
+      hienDC();
       danhDau(box); khongTuDien(box);
     };
     // mỗi phòng đã chọn một sơ đồ tủ (chọn một tủ trống / phòng)
@@ -643,7 +648,7 @@
       if (qr === 'QR1') { d.muc = form.dataset.muc || 'khac'; if (d.muc === 'hs') d.hs = form.dataset.hs; else delete d.hs;
         if (d.muc === 'th') { if (!v.lop_hp) { $('err').textContent = 'Chọn lớp học phần thực hành'; return; } } else delete d.lop_hp;
         if (d.muc === 'khac' && !(v.muc_dich || '').trim()) { $('err').textContent = 'Ghi rõ nội dung sử dụng'; return; } }
-      if (qr === 'QR1') { d.dung_cu = form.dataset.muc === 'hs' ? [] : docDong('dc-them'); const thieu = d.dung_cu.find(x => !(+x.sl > 0)); if (thieu) { $('err').textContent = 'Nhập số lượng cho "' + thieu.ten + '"'; return; }
+      if (qr === 'QR1') { d.dung_cu = $('o-dc-them') && $('o-dc-them').classList.contains('hide') ? [] : docDong('dc-them'); const thieu = d.dung_cu.find(x => !(+x.sl > 0)); if (thieu) { $('err').textContent = 'Nhập số lượng cho "' + thieu.ten + '"'; return; }
         const kt = form.khungThieu(); if (kt.length) { $('err').textContent = 'Chọn khung giờ cho thiết bị "' + kt[0] + '"'; return; } d.khung = form.khungChon(); }
       if (['QR1', 'QR4', 'QR5', 'QR6'].indexOf(qr) >= 0 && !(v.phong || []).length) { $('err').textContent = 'Chọn ít nhất một phòng'; return; }
       if (qr === 'QR6') { // mỗi phòng một tủ
