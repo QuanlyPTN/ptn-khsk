@@ -251,7 +251,8 @@
       const dm = await danhMuc(true);
       if (dm.thong_bao && $('tb')) $('tb').innerHTML = '<div class="warn" style="background:#FFF8E1;border-color:#F2D58A;color:#6B4A00">📢 ' + esc(dm.thong_bao) + '</div>';
       const r = await api('ck_cua_toi', { khoa: may().khoa });
-      const mo = r.don.filter(d => ['Chờ duyệt', 'Đã duyệt', 'Đang mượn', 'Đang dùng', 'Đang xử lý'].indexOf(d.trang_thai) >= 0).length + r.ho_so.filter(x => ['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0).length;
+      const mo = r.don.filter(d => ['Chờ duyệt', 'Đã duyệt', 'Đang mượn', 'Đang dùng', 'Đang xử lý'].indexOf(d.trang_thai) >= 0).length + r.ho_so.filter(x => ['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0).length
+        + (r.xn_ngoai_gio || []).filter(d => d.trang_thai === 'Chờ duyệt' && (d.nd.xn || []).some(x => (x.ma_so || []).indexOf(String((hoSo() || {}).ma_so || '')) >= 0 && !x.tt)).length;
       const dang = r.don.find(d => d.qr === 'QR5' && d.trang_thai === 'Đang dùng');
       if ($('dem-don')) $('dem-don').innerHTML = mo ? '<b style="color:var(--b)">' + mo + ' đơn đang xử lý</b>' : 'Trạng thái các đơn đã gửi';
       if ($('tb')) $('tb').insertAdjacentHTML('beforeend', canhBaoHan(r));
@@ -416,10 +417,10 @@
         { // Mục đích sử dụng: đồ án / NCKH (hồ sơ QR7 có tên mình) → chỉ phòng, thiết bị đã đăng ký; nội dung khác → phòng quản lý (S.dm.phong_qr1); giảng viên chọn mọi phòng
           const pql = (S.dm.phong_qr1 || []).join(', ');
           const muc = (gv ? [] : ds).map(x => ['hs:' + x.id, '<b>Đồ án / NCKH ' + esc(x.id) + '</b> – ' + esc(x.ten)])
-            .concat([['th', 'Học thực hành'], ['ngoai_gio', 'Đăng ký thí nghiệm ngoài giờ lớp thực hành <span class="note">(sắp triển khai)</span>', 1], ['khac', 'Nội dung khác']]);
+            .concat([['th', 'Học thực hành']], gv ? [] : [['ngoai_gio', 'Đăng ký thí nghiệm ngoài giờ <span class="note">(nhóm sinh viên làm thêm ngoài giờ học thực hành)</span>']], [['khac', 'Nội dung khác']]);
           f = chon('noi_dung', 'Nội dung đăng ký', ['Mượn phòng', 'Mượn thiết bị – dụng cụ', 'Mượn phòng + thiết bị – dụng cụ'], { v: 'Mượn phòng', req: 1 }) +
             chon('muc', 'Mục đích sử dụng', muc, { v: !gv && ds.length ? 'hs:' + ds[0].id : 'khac', req: 1,
-              h: gv ? '' : 'Đồ án / NCKH: chỉ mượn được phòng, thiết bị đã đăng ký trong hồ sơ QR7. Học thực hành: phòng của lớp học phần theo thời khóa biểu. Nội dung khác: mượn phòng, thiết bị tại ' + esc(pql) + '.' }) +
+              h: gv ? '' : 'Đồ án / NCKH: chỉ mượn được phòng, thiết bị đã đăng ký trong hồ sơ QR7. Học thực hành: phòng của lớp học phần theo thời khóa biểu. Ngoài giờ: nhóm chọn phòng bất kỳ, GV dạy thực hành và GV quản lý phòng xác nhận. Nội dung khác: mượn phòng, thiết bị tại ' + esc(pql) + '.' }) +
             '<div id="o-muc"></div>' + nhap('ngay', 'Ngày sử dụng', { type: 'date', v: homNay(), req: 1 }) +
             '<div class="hai">' + nhap('gio_bd', 'Giờ bắt đầu', { type: 'time', v: gioNay(), req: 1 }) + nhap('gio_kt', 'Giờ trả', { type: 'time', v: gioNay(180), req: 1 }) + '</div>' +
             '<div id="o-tb"></div><div id="o-khung"></div><div id="o-dc-them">' + truong('Thiết bị, dụng cụ cần mượn thêm', '<div class="h">Tên, số lượng (bắt buộc), ghi chú – mỗi thứ một khung.</div><div id="dc-them"></div><button type="button" class="lnk" id="them-dc">+ Thêm thiết bị, dụng cụ</button>') + '</div>' +
@@ -513,21 +514,43 @@
     const hsQR1 = () => qr === 'QR1' && form.dataset.muc === 'hs' ? ds.find(y => y.id === form.dataset.hs) : null;
     const veTB = () => { if (!$('o-tb')) return; const ps = phongChon(), cu = [...form.querySelectorAll('[name=thiet_bi]:checked')].map(i => i.value), x = hsQR1(), gioi = x ? x.thiet_bi || [] : null;
       $('o-tb').innerHTML = ps.length ? chon('thiet_bi', x ? 'Thiết bị đã đăng ký trong hồ sơ ' + esc(x.id) + ' (chọn thiết bị cần dùng)' + (ps.some(p => pChung().indexOf(p) >= 0) ? ' + thiết bị phòng dùng chung' : '') : 'Thiết bị sử dụng (nếu có)',
-        [].concat(...ps.map(p => dsTB(p).filter(t => !gioi || gioi.indexOf(t[0]) >= 0 || pChung().indexOf(p) >= 0).map(t => [t[0], (ps.length > 1 ? '<span class="note">' + esc(p) + ' · </span>' : '') + t[1], t[2]]))), { nhieu: 1, v: cu }) : ''; hienDC(); };
+        [].concat(...ps.map(p => dsTB(p).filter(t => !gioi || gioi.indexOf(t[0]) >= 0 || pChung().indexOf(p) >= 0).map(t => [t[0], (ps.length > 1 ? '<span class="note">' + esc(p) + ' · </span>' : '') + t[1], t[2]]))), { nhieu: 1, v: cu }) : ''; hienDC(); veLich(); };
     // phòng dùng chung (điều phối: S.dm.phong_qr1) – đồ án / thực hành chọn thêm được; khung "mượn thêm" hiện khi không phải đồ án hoặc có chọn phòng dùng chung
     const pChung = () => qr === 'QR1' ? S.dm.phong_qr1 || [] : [];
     const hienDC = () => { if ($('o-dc-them')) $('o-dc-them').classList.toggle('hide', !!hsQR1() && !phongChon().some(p => pChung().indexOf(p) >= 0)); };
     // QR1 – khung dưới "Mục đích sử dụng": đồ án → thông tin hồ sơ, phòng đã đăng ký; nội dung khác → ô nội dung + phòng quản lý
     // ô giảng viên: tự điền theo hồ sơ / lớp; chỉ thay khi ô trống hoặc còn giá trị đã tự điền (không đè chữ người dùng gõ)
     const dienGV = (ten) => { const g = form.querySelector('[name=gvhd]'); if (!g || !ten) return; if (!g.value || g.value === g.dataset.tuDien) { g.value = ten; g.dataset.tuDien = ten; } };
+    // thành viên nhóm (thí nghiệm ngoài giờ): ô không có name → không lẫn vào giaTri(); đọc riêng bằng docTV()
+    const dongTVNG = (m) => '<div class="tv-ng" style="display:flex;gap:6px;margin-bottom:6px"><input data-k="ho_ten" placeholder="Họ tên" value="' + esc(m.ho_ten || '') + '" style="flex:2"><input data-k="ma_so" placeholder="MSSV" inputmode="numeric" value="' + esc(m.ma_so || '') + '" style="flex:1"><input data-k="sdt" placeholder="Điện thoại" inputmode="tel" value="' + esc(m.sdt || '') + '" style="flex:1"><button type="button" class="lnk" data-xoa-tv title="Bỏ dòng">✕</button></div>';
+    const docTV = () => [...form.querySelectorAll('#tv-ng .tv-ng')].map(r => { const o = {}; r.querySelectorAll('[data-k]').forEach(i => { o[i.dataset.k] = i.value.trim(); }); return o; }).filter(m => m.ho_ten || m.ma_so);
+    // lịch học thực hành (TKB) tại các phòng đã chọn – để nhóm tránh giờ lớp khác đang học (trùng giờ: cần GV đang dạy đồng ý)
+    const veLich = () => { const box = $('o-lich'); if (!box) return; const ps = phongChon().map(chuanP);
+      const l = S.dm.lop.filter(y => y.thu && String(y.phong || '').split(/[\s,;]+/).map(chuanP).some(p => ps.indexOf(p) >= 0)), da = {}, dong = [];
+      l.forEach(y => { const k = y.phong + '|' + y.thu + '|' + y.tiet + '|' + y.ma_lhp; if (da[k]) return; da[k] = 1; dong.push('<div>• ' + esc(y.phong) + ': thứ ' + esc(y.thu) + ', tiết ' + esc(y.tiet || '') + ' – ' + esc(y.ten_mon) + ' – ' + esc(y.lop) + (y.gv ? ' (' + esc(y.gv) + ')' : '') + '</div>'); });
+      box.innerHTML = dong.length ? '<div class="pre"><b>📅 Lịch học thực hành tại phòng đã chọn</b> (học kỳ ' + esc(S.dm.hk || '') + ')' + dong.slice(0, 15).join('') + (dong.length > 15 ? '<div class="note">… còn ' + (dong.length - 15) + ' buổi</div>' : '') + '<div class="note">Làm trùng giờ lớp khác đang học: cần GV đang dạy đồng ý cho vào.</div></div>' : ''; };
     const veMuc = () => {
       const box = $('o-muc'); if (!box) return;
       const m = (form.querySelector('[name=muc]:checked') || {}).value || 'khac', x = m.indexOf('hs:') === 0 ? ds.find(y => y.id === m.slice(3)) : null;
       const nd = (form.querySelector('[name=muc_dich]') || {}).value || '', tenP = (p) => '<b>' + esc(p) + '</b> – ' + esc((S.dm.phong.find(q => q.ma === p) || {}).ten || '');
       const pc = pChung(), them = (ps) => ps.concat(pc.filter(p => ps.indexOf(p) < 0)), tenP2 = (p, rieng) => tenP(p) + (rieng.indexOf(p) < 0 ? ' <span class="note">(phòng dùng chung)</span>' : '');
       const oPhong = (ps) => chon('phong', 'Phòng (chọn được nhiều phòng)', them(ps).map(p => [p, tenP2(p, ps)]), { nhieu: 1, v: ps.length === 1 ? ps : [], req: 1, h: 'Phòng dùng chung ' + esc(pc.join(', ')) + ': mượn được mọi thiết bị, dụng cụ của phòng.' });
-      form.dataset.muc = x ? 'hs' : m === 'th' ? 'th' : 'khac'; form.dataset.hs = x ? x.id : '';
-      if (m === 'th') { // học thực hành: chọn lớp học phần (TKB học kỳ) → chỉ phòng của lớp
+      form.dataset.muc = x ? 'hs' : m === 'th' || m === 'ngoai_gio' ? m : 'khac'; form.dataset.hs = x ? x.id : '';
+      if (m === 'ngoai_gio') { // thí nghiệm ngoài giờ: lớp học phần + nhóm + phòng bất kỳ (phòng của lớp, dùng chung, phòng khác ngoài lịch học) + đến ngày
+        const cu = (form.querySelector('[name=lop_hp]') || {}).value || '', l = S.dm.lop.find(y => y.ma_lhp === cu), ps = l ? phongLop(l) : [], tv = docTV();
+        const khac = S.dm.phong.map(p => p.ma).filter(p => them(ps).indexOf(p) < 0), den = (form.querySelector('[name=den_ngay_ng]') || {}).value || '';
+        box.innerHTML = '<div class="pre">Nhóm sinh viên đăng ký vào PTN làm thí nghiệm ngoài giờ học thực hành. Gửi xong, đơn hiện trên điện thoại: <b>in đơn, lấy chữ ký GV dạy thực hành và GV quản lý phòng, nộp PTN</b> – hoặc chờ hai GV <b>xác nhận trực tuyến</b> (đủ xác nhận là đơn được duyệt, không cần in).</div>' +
+          (S.dm.lop.length ? chonO('lop_hp', 'Lớp học phần thực hành', S.dm.lop.map(y => [y.ma_lhp, y.ten_mon + ' – ' + y.lop + (y.nhom ? ' nhóm ' + y.nhom : '') + (y.gv ? ' – ' + y.gv : '') + (y.phong ? ' (' + y.phong + ')' : '')]), { v: cu, req: 1, h: 'Theo thời khóa biểu học kỳ ' + esc(S.dm.hk || '') })
+            : '<div class="warn">Chưa có thời khóa biểu thực hành học kỳ này – liên hệ PTN.</div>') +
+          nhap('muc_dich', 'Nội dung thí nghiệm', { v: nd, req: 1, ph: 'VD: Bài 3 – định lượng vitamin C, làm lại mẫu' }) +
+          truong('Thành viên nhóm (ngoài bạn)', '<div class="h">Bạn là trưởng nhóm. Họ tên, MSSV (bắt buộc), điện thoại – mỗi bạn một dòng.</div><div id="tv-ng">' + tv.map(dongTVNG).join('') + '</div><button type="button" class="lnk" id="them-tv-ng">+ Thêm thành viên</button>') +
+          (l ? (ps.length ? '' : '<div class="warn">Phòng của lớp trong thời khóa biểu chưa có trong danh mục – chọn phòng dùng chung hoặc phòng khác.</div>') + oPhong(ps) +
+            (khac.length ? '<details class="ngoai-ds"><summary>Phòng khác – ngoài lịch học (' + khac.length + ' phòng)</summary>' + chon('phong', 'Phòng khác', khac.map(p => [p, tenP(p)]), { nhieu: 1, v: [] }) + '</details>' : '') + '<div id="o-lich"></div>' : '') +
+          nhap('den_ngay_ng', 'Đến ngày (nếu làm nhiều ngày)', { type: 'date', v: den, h: 'Để trống nếu chỉ làm trong "Ngày sử dụng". Tối đa 01 tháng; giờ bắt đầu – giờ trả áp dụng cho mỗi ngày.' });
+        dienGV(l && l.gv);
+        $('them-tv-ng').onclick = () => $('tv-ng').insertAdjacentHTML('beforeend', dongTVNG({}));
+        $('tv-ng').onclick = (e) => { const b = e.target.closest('[data-xoa-tv]'); if (b) b.closest('.tv-ng').remove(); };
+      } else if (m === 'th') { // học thực hành: chọn lớp học phần (TKB học kỳ) → chỉ phòng của lớp
         const cu = (form.querySelector('[name=lop_hp]') || {}).value || '', l = S.dm.lop.find(y => y.ma_lhp === cu), ps = l ? phongLop(l) : [];
         box.innerHTML = S.dm.lop.length ? chonO('lop_hp', 'Lớp học phần thực hành', S.dm.lop.map(y => [y.ma_lhp, y.ten_mon + ' – ' + y.lop + (y.nhom ? ' nhóm ' + y.nhom : '') + (y.gv ? ' – ' + y.gv : '') + (y.phong ? ' (' + y.phong + ')' : '')]), { v: cu, req: 1, h: 'Theo thời khóa biểu học kỳ ' + esc(S.dm.hk || '') })
           + (l ? (ps.length ? '' : '<div class="warn">Phòng của lớp trong thời khóa biểu chưa có trong danh mục – chỉ chọn được phòng dùng chung; liên hệ PTN.</div>') + oPhong(ps) : '')
@@ -600,7 +623,7 @@
     if (qr === 'QR6' && chonSan) veTu(); // mở từ mã QR của khu tủ: hiện sơ đồ tủ ngay
     form.addEventListener('change', (e) => {
       if (e.target.name === 'phong') { if (qr === 'QR6') veTu(); else veTB(); }
-      if (qr === 'QR1' && (e.target.name === 'muc' || e.target.name === 'lop_hp' && form.dataset.muc === 'th')) { veMuc(); veTB(); }
+      if (qr === 'QR1' && (e.target.name === 'muc' || e.target.name === 'lop_hp' && (form.dataset.muc === 'th' || form.dataset.muc === 'ngoai_gio'))) { veMuc(); veTB(); }
       if (qr === 'QR1' && ['phong', 'thiet_bi', 'ngay', 'muc'].indexOf(e.target.name) >= 0) veKhung();
       if (e.target.name === 'lop_hp' || e.target.name === 'nhanh' || e.target.name === 'hs_chon' || e.target.name === 'hs_ma') veDong();
       if (e.target.name === 'dung_cho') { $('o-lop').classList.toggle('hide', e.target.value !== 'lop'); $('o-hs').classList.toggle('hide', e.target.value !== 'hs'); if ($('o-ca-nhan')) $('o-ca-nhan').classList.toggle('hide', e.target.value !== 'ca_nhan'); }
@@ -646,7 +669,10 @@
         if (v.dung_cho === 'lop' && !v.lop_hp && !v.mon_tu_nhap) { $('err').textContent = 'Chọn (hoặc gõ) môn thực hành – giảng viên'; return; }
       }
       if (qr === 'QR1') { d.muc = form.dataset.muc || 'khac'; if (d.muc === 'hs') d.hs = form.dataset.hs; else delete d.hs;
-        if (d.muc === 'th') { if (!v.lop_hp) { $('err').textContent = 'Chọn lớp học phần thực hành'; return; } } else delete d.lop_hp;
+        if (d.muc === 'th' || d.muc === 'ngoai_gio') { if (!v.lop_hp) { $('err').textContent = 'Chọn lớp học phần thực hành'; return; } } else delete d.lop_hp;
+        if (d.muc === 'ngoai_gio') { if (!(v.muc_dich || '').trim()) { $('err').textContent = 'Ghi rõ nội dung thí nghiệm'; return; }
+          d.nhom = docTV(); const tvThieu = d.nhom.find(m => !m.ho_ten || !m.ma_so); if (tvThieu) { $('err').textContent = 'Nhập đủ họ tên và MSSV cho thành viên ' + (tvThieu.ho_ten || tvThieu.ma_so); return; } }
+        else delete d.den_ngay_ng;
         if (d.muc === 'khac' && !(v.muc_dich || '').trim()) { $('err').textContent = 'Ghi rõ nội dung sử dụng'; return; } }
       if (qr === 'QR1') { d.dung_cu = $('o-dc-them') && $('o-dc-them').classList.contains('hide') ? [] : docDong('dc-them'); const thieu = d.dung_cu.find(x => !(+x.sl > 0)); if (thieu) { $('err').textContent = 'Nhập số lượng cho "' + thieu.ten + '"'; return; }
         const kt = form.khungThieu(); if (kt.length) { $('err').textContent = 'Chọn khung giờ cho thiết bị "' + kt[0] + '"'; return; } d.khung = form.khungChon(); }
@@ -664,9 +690,14 @@
       try {
         const r = await api('ck_gui_don', { qr, ng: ngGui(), may: may(), d });
         if (qr === 'QR6') S.dm = null; // tủ vừa đăng ký không còn trống: lần mở form sau nạp lại danh mục tủ
-        M('<div class="card msg"><div class="ok">✓</div><h2>Đã gửi ' + qr + '</h2><p>Mã đơn <b>' + esc(r.id) + '</b> · ' + tagTT(r.trang_thai) + '</p><p class="note">' +
-          (qr === 'QR5' ? 'Bắt đầu tính giờ sử dụng từ ' + esc(r.tg.slice(11)) + '. Dùng xong, vào <b>Đơn của tôi</b> bấm <b>Kết thúc sử dụng</b>.' : 'Cán bộ PTN sẽ xử lý; theo dõi trạng thái ở <b>Đơn của tôi</b>. Mang theo thẻ SV / CCCD khi nhận đồ.') + '</p>' +
+        const ng1 = qr === 'QR1' && d.muc === 'ngoai_gio';
+        M('<div class="card msg"><div class="ok">✓</div><h2>Đã gửi ' + (ng1 ? 'đơn đăng ký thí nghiệm ngoài giờ' : qr) + '</h2><p>Mã đơn <b>' + esc(r.id) + '</b> · ' + tagTT(r.trang_thai) + '</p><p class="note">' +
+          (ng1 ? 'Đơn đã gửi tới GV dạy thực hành và GV quản lý phòng để xác nhận trực tuyến. Hai GV đồng ý là đơn được duyệt. Nếu GV chưa dùng web: <b>in đơn, lấy chữ ký hai GV, nộp PTN</b>. Theo dõi ở <b>Đơn của tôi</b>.</p>' +
+            '<div class="dong-don" style="justify-content:center;gap:8px"><button type="button" class="nho" id="in-ngay">Xem – in đơn</button><button type="button" class="nho o" id="word-ngay">Word</button></div><p class="note">' : '') +
+          (ng1 ? '' : qr === 'QR5' ? 'Bắt đầu tính giờ sử dụng từ ' + esc(r.tg.slice(11)) + '. Dùng xong, vào <b>Đơn của tôi</b> bấm <b>Kết thúc sử dụng</b>.' : 'Cán bộ PTN sẽ xử lý; theo dõi trạng thái ở <b>Đơn của tôi</b>. Mang theo thẻ SV / CCCD khi nhận đồ.') + '</p>' +
           '<a class="btn" href="#/don-cua-toi">Đơn của tôi</a><a class="btn o" href="#/">Về trang chủ</a></div>');
+        if (ng1) { const mo = async (word) => { const t = await api('ck_cua_toi', { khoa: may().khoa }), x = t.don.find(y => y.id === r.id); if (x) inDon(x, word); };
+          $('in-ngay').onclick = () => mo(false).catch(err => toast(err.message, true)); $('word-ngay').onclick = () => mo(true).catch(err => toast(err.message, true)); }
       } catch (err) { $('sb').disabled = false; $('sb').textContent = 'Gửi đăng ký'; $('err').textContent = err.message; }
     };
   }
@@ -977,14 +1008,28 @@
     const dsQR = r.don.filter(d => !/^GV-/.test(d.qr)), dsGV = r.don.filter(d => /^GV-/.test(d.qr));
     const the = (d) => '<div class="card"><div class="dong-don"><span><span class="q">' + d.qr + '</span> <b>' + esc(d.id) + '</b></span>' + tagTT(d.trang_thai, d.qua_han) + '</div>' +
       '<div>' + esc(d.ten_qr) + '</div><div class="note">' + esc(chiTiet(d)) + '</div><div class="note">Gửi ' + ngayVN(d.tg) + (d.nguoi_xu_ly ? ' · xử lý: ' + esc(d.nguoi_xu_ly) : '') + '</div>' +
-      (d.ly_do ? '<div class="err">Lý do: ' + esc(d.ly_do) + '</div>' : '') +
+      (d.ly_do ? '<div class="err">Lý do: ' + esc(d.ly_do) + '</div>' : '') + (d.nd.muc === 'ngoai_gio' ? dongXN(d) : '') +
       (d.qr === 'QR5' && d.trang_thai === 'Đang dùng' ? '<button class="btn g" data-kt="' + esc(d.id) + '" style="margin-top:8px">Kết thúc sử dụng</button>' : '') +
-      (window.PTN_DON_QR && window.PTN_DON_QR.coMau(d.qr) && d.trang_thai !== 'Từ chối' ? '<div class="dong-don"><span>📄 ' + esc(window.PTN_DON_QR.TEN[d.qr]) + '</span><span><button type="button" class="nho" data-in-don="' + esc(d.id) + '">Xem – in</button><button type="button" class="nho o" data-word-don="' + esc(d.id) + '">Word</button></span></div>' : '') + '</div>';
+      (window.PTN_DON_QR && window.PTN_DON_QR.coMau(d.qr) && d.trang_thai !== 'Từ chối' ? '<div class="dong-don"><span>📄 ' + esc(window.PTN_DON_QR.tenDon(d)) + '</span><span><button type="button" class="nho" data-in-don="' + esc(d.id) + '">Xem – in</button><button type="button" class="nho o" data-word-don="' + esc(d.id) + '">Word</button></span></div>' : '') + '</div>';
+    // thí nghiệm ngoài giờ: dòng xác nhận của từng GV; GV có tên xác nhận → mục "Xác nhận ngoài giờ"
+    const dongXN = (d) => '<div class="note">' + (d.nd.xn || []).map(x => (x.vai === 'th' ? 'GV dạy thực hành' : 'GV quản lý phòng ' + esc(x.phong)) + (x.ten ? ' (' + esc(x.ten) + ')' : '') + ': ' +
+      (x.tt === 'Đồng ý' ? '<b style="color:#1B7F3B">✓ đồng ý</b>' : x.tt ? '<b style="color:#B3261E">✗ không đồng ý</b>' : (x.ma_so || []).length ? '⏳ chờ xác nhận' : 'ký trên đơn giấy')).join('<br>') + '</div>';
+    const maToi = String((hoSo() || {}).ma_so || ''), dsXN = r.xn_ngoai_gio || [];
+    const choXN = (d) => d.trang_thai === 'Chờ duyệt' && (d.nd.xn || []).some(x => (x.ma_so || []).indexOf(maToi) >= 0 && !x.tt);
+    const theXN = (d) => '<div class="card"><div class="dong-don"><span><span class="q">NG</span> <b>' + esc(d.id) + '</b></span>' + tagTT(d.trang_thai) + '</div>' +
+      '<div><b>' + esc(d.ho_ten) + '</b> – ' + esc(d.ma_so) + (d.lop ? ' · ' + esc(d.lop) : '') + (d.sdt ? ' · ' + esc(d.sdt) : '') + '</div>' +
+      '<div class="note">' + esc((d.nd.ten_mon || '') + ' – ' + (d.nd.lop_th || '') + ' (LHP ' + d.lop_hp + ')') + '</div>' +
+      '<div>Nội dung: ' + esc(d.nd.noi_dung_tn || d.nd.muc_dich || '') + '</div><div class="note">Phòng <b>' + esc(d.phong) + '</b> · ' + esc(ngayVN(d.tu_ngay) + ' → ' + ngayVN(d.den_ngay)) + '</div>' +
+      '<div class="note">Nhóm: ' + esc(d.nd.nhom_txt || '') + '</div>' + (d.ten_tb.length ? '<div class="note">Thiết bị: ' + esc(d.ten_tb.join('; ')) + '</div>' : '') + dongXN(d) +
+      (d.ly_do ? '<div class="err">' + esc(d.ly_do) + '</div>' : '') +
+      (choXN(d) ? '<textarea data-xn-yk="' + esc(d.id) + '" placeholder="Ý kiến (bắt buộc khi không đồng ý)" style="width:100%;margin-top:6px"></textarea><div class="dong-don" style="gap:8px;justify-content:flex-start"><button type="button" class="btn g" data-xn-ok="' + esc(d.id) + '">✓ Đồng ý</button><button type="button" class="btn o" data-xn-no="' + esc(d.id) + '">Không đồng ý</button></div>' : '') +
+      '<div class="dong-don"><span>📄 Đơn đăng ký thí nghiệm ngoài giờ</span><span><button type="button" class="nho" data-in-xn="' + esc(d.id) + '">Xem – in</button></span></div></div>';
     // xếp theo mã QR: hàng nút "Cần xử lý · QR1 … QR8 · Phiếu GV · Tất cả"; mã còn đơn chưa xong có chấm cam, quá hạn chuyển đỏ
     const MO = ['Chờ duyệt', 'Đã duyệt', 'Đang mượn', 'Đang dùng', 'Đang xử lý'], hn = homNay();
     const moD = (d) => MO.indexOf(d.trang_thai) >= 0, moH = (x) => ['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0;
     const quaH = (x) => moH(x) && ['Đã duyệt – đang thực hiện', 'Gia hạn', 'Chờ trả đồ'].indexOf(x.trang_thai) >= 0 && x.den_ngay && x.den_ngay < hn;
-    const nhom = { can: { ten: 'Cần xử lý', don: r.don.filter(moD), hs: r.ho_so.filter(moH) } };
+    const nhom = { can: { ten: 'Cần xử lý', don: r.don.filter(moD), hs: r.ho_so.filter(moH), xn: dsXN.filter(choXN) } };
+    if (dsXN.length) nhom.XN = { ten: 'Xác nhận ngoài giờ', don: [], hs: [], xn: dsXN };
     Object.keys(QR_TEN).forEach(q => { nhom[q] = { ten: q, don: q === 'QR7' ? [] : dsQR.filter(d => d.qr === q), hs: q === 'QR7' ? r.ho_so : [] }; });
     if (dsGV.length) nhom.GV = { ten: 'Phiếu GV', don: dsGV, hs: [] };
     nhom.tat = { ten: 'Tất cả', don: r.don, hs: r.ho_so };
@@ -992,7 +1037,7 @@
     const dsBG = r.ban_giao_tb || [];
     const dsPhong = r.tb_phong || [];
     if (dsBG.length || dsPhong.length) nhom.BG = { ten: 'Bàn giao TB', don: [], hs: [], bg: dsBG, phong: dsPhong }; nhom.tat.bg = dsBG;
-    Object.keys(nhom).forEach(k => { const g = nhom[k], bg = g.bg || []; g.n = g.don.length + g.hs.length + bg.length + (g.phong || []).length; g.mo = g.don.filter(moD).length + g.hs.filter(moH).length; g.qh = g.don.some(d => d.qua_han && moD(d)) || g.hs.some(quaH); });
+    Object.keys(nhom).forEach(k => { const g = nhom[k], bg = g.bg || []; g.n = g.don.length + g.hs.length + bg.length + (g.phong || []).length + (g.xn || []).length; g.mo = g.don.filter(moD).length + g.hs.filter(moH).length + (g.xn || []).filter(choXN).length; g.qh = g.don.some(d => d.qua_han && moD(d)) || g.hs.some(quaH); });
     const chon = nhom[S.nhomDon] && nhom[S.nhomDon].n ? S.nhomDon : nhom.can.n ? 'can' : 'tat';
     // nhắc việc ở đầu trang
     const viec = [];
@@ -1002,12 +1047,13 @@
     const bgMoi = dsBG.filter(b => b.trang_thai === 'Đã bàn giao' && String(b.tao || b.cap_nhat || '') >= ngayTruoc(30)); if (bgMoi.length) viec.push('📦 PTN đã lập biên bản bàn giao thiết bị ' + bgMoi.map(b => esc(b.id) + ' (phòng ' + esc(b.phong) + ')').join(', ') + ' – xem danh mục ở mục <b>Bàn giao TB</b>; sai / thiếu thì bấm <b>Báo sai / thiếu</b>');
     (r.tb_phong || []).filter(p => p.dot && !p.dot.da_nop).forEach(p => viec.push('📋 Đợt kiểm kê "' + esc(p.dot.ten) + '"' + (p.dot.han ? ' (hạn ' + ngayVN(p.dot.han) + ')' : '') + ' – phòng ' + esc(p.ma) + ' chưa nộp: trang chủ → <a href="#/phong-toi"><b>Thiết bị phòng tôi quản lý</b></a> → <b>Kiểm kê trên điện thoại</b>'));
     const choNop = r.ho_so.filter(x => x.trang_thai === 'Chờ nộp bản ký'); if (choNop.length) viec.push('📄 Hồ sơ ' + choNop.map(x => esc(x.id)).join(', ') + ' chưa nộp bản ký: in đơn → GVHD ký → nộp PTN');
+    const nXN = dsXN.filter(choXN).length; if (nXN) viec.push('🔔 ' + nXN + ' đơn thí nghiệm ngoài giờ của sinh viên chờ Thầy/Cô xác nhận – mục <b>Xác nhận ngoài giờ</b>');
     const choDuyet = r.don.filter(d => d.trang_thai === 'Chờ duyệt').length; if (choDuyet) viec.push('⏳ ' + choDuyet + ' đơn đang chờ PTN duyệt');
     h += (viec.length ? '<div class="pre" style="background:#FFF8E1;border-color:#F2D58A">' + viec.map(v => '<div>' + v + '</div>').join('') + '</div>' : '') +
       '<div class="nhom-don">' + Object.keys(nhom).filter(k => nhom[k].n || k === 'can').map(k => { const g = nhom[k];
         return '<button type="button" class="chip' + (k === chon ? ' on' : '') + (g.qh ? ' qh' : g.mo && k !== 'can' && k !== 'tat' ? ' mo' : '') + '" data-nhom="' + k + '">' + esc(g.ten) + ' <span>' + (k === 'can' ? g.mo : g.n) + '</span></button>'; }).join('') + '</div>';
     const g = nhom[chon];
-    h += !g.n ? '<div class="card note">' + (chon === 'can' ? '✓ Không có đơn nào cần xử lý.' : 'Chưa có đơn nào.') + '</div>' : g.hs.map(theHS).join('') + (g.phong || []).map(thePhongTB).join('') + (g.bg || []).map(theBG).join('') + g.don.map(the).join('');
+    h += !g.n ? '<div class="card note">' + (chon === 'can' ? '✓ Không có đơn nào cần xử lý.' : 'Chưa có đơn nào.') + '</div>' : (g.xn || []).map(theXN).join('') + g.hs.map(theHS).join('') + (g.phong || []).map(thePhongTB).join('') + (g.bg || []).map(theBG).join('') + g.don.map(the).join('');
     M(h); if (im) window.scrollTo(0, cuon);
     document.querySelectorAll('[data-nhom]').forEach(b => { b.onclick = () => { S.nhomDon = b.dataset.nhom; trangDonCuaToi(); }; });
     g.hs.forEach(x => ganKhoiDon(x));
@@ -1031,6 +1077,11 @@
     document.querySelectorAll('[data-xn]').forEach(b => { b.onclick = () => inGiayXN(r.ho_so.find(x => x.id === b.dataset.xn), b); });
     document.querySelectorAll('[data-mc]').forEach(i => { i.onchange = async () => { const f = i.files[0]; if (!f) return; try { await guiMinhChung(i.dataset.mc, f); toast('Đã tải minh chứng'); trangDonCuaToi(); } catch (e) { toast(e.message, true); } }; });
     document.querySelectorAll('[data-kt]').forEach(b => { b.onclick = () => hopKetThuc(b.dataset.kt); });
+    document.querySelectorAll('[data-in-xn]').forEach(b => { b.onclick = () => inDon(dsXN.find(x => x.id === b.dataset.inXn), false); });
+    document.querySelectorAll('[data-xn-ok],[data-xn-no]').forEach(b => { b.onclick = async () => { const id = b.dataset.xnOk || b.dataset.xnNo, dy = !!b.dataset.xnOk, yk = (document.querySelector('[data-xn-yk="' + id + '"]') || {}).value || '';
+      if (!dy && !yk.trim()) return toast('Ghi ý kiến (lý do không đồng ý)', true);
+      if (!confirm((dy ? 'Đồng ý' : 'Không đồng ý') + ' cho nhóm sinh viên làm thí nghiệm ngoài giờ (đơn ' + id + ')?')) return;
+      b.disabled = true; try { const x = await api('ck_xn_ngoai_gio', { khoa: may().khoa, id, dong_y: dy ? 1 : 0, y_kien: yk.trim() }); toast(dy ? (x.trang_thai === 'Đã duyệt' ? 'Đã xác nhận – đơn đủ xác nhận, đã duyệt' : 'Đã xác nhận – chờ GV còn lại') : 'Đã gửi ý kiến không đồng ý'); trangDonCuaToi(); } catch (e) { toast(e.message, true); b.disabled = false; } }; });
     document.querySelectorAll('[data-in-don],[data-word-don]').forEach(b => { b.onclick = () => inDon(r.don.find(x => x.id === (b.dataset.inDon || b.dataset.wordDon)), !!b.dataset.wordDon); });
   }
   // đơn / phiếu điền sẵn (QR1 – QR6, QR8, phiếu giảng viên): mã QR trên đơn dẫn tới đơn ở trang quản lý (cán bộ quét để mở đúng đơn)

@@ -37,7 +37,7 @@
   // QR1 in đủ thiết bị đã đăng ký, xếp theo từng phòng; thiết bị không có phòng (nhập tay) ở cuối
   const theoPhong = (ds) => ds.slice().sort((a, b) => !a.phong - !b.phong || String(a.phong || '').localeCompare(String(b.phong || '')));
   const MAU = {
-    QR1: (d) => dau('QR1', 'ĐƠN ĐỀ NGHỊ MƯỢN PHÒNG, THIẾT BỊ – DỤNG CỤ', '(SỬ DỤNG TRONG NGÀY)').concat(
+    QR1: (d) => d.nd && d.nd.muc === 'ngoai_gio' ? NG(d) : dau('QR1', 'ĐƠN ĐỀ NGHỊ MƯỢN PHÒNG, THIẾT BỊ – DỤNG CỤ', '(SỬ DỤNG TRONG NGÀY)').concat(
       kinhGui(['Bộ phận quản lý Phòng thí nghiệm Khoa Khoa học Sức khỏe.']), nguoi(d),
       [P(['Tôi làm đơn này kính đề nghị bộ phận quản lý PTN cho phép mượn phòng ', GT(d.phong, 6), ' và các thiết bị, dụng cụ dưới đây.'], { al: 'both' }),
         P(['Mục đích: ', GT(d.nd.muc_dich || d.nd.noi_dung, 34)], { al: 'both' }),
@@ -119,6 +119,38 @@
           P(R('Tôi cam kết:', { b: 1 }))], dsSo(['Trả đúng hạn, đủ số lượng và đúng tình trạng như khi nhận; vệ sinh, sấy khô dụng cụ trước khi trả.', 'Bồi thường dụng cụ nứt, mẻ, gãy, vỡ hoặc mất trong thời gian mượn.']),
         ghiChuTra(d), cuoi(d, [['NGƯỜI MƯỢN', d.ho_ten], ['GIẢNG VIÊN HƯỚNG DẪN', gv(d) ? d.ho_ten : d.nd.gvhd], 'CÁN BỘ PTN'])); }
   };
+  // Đơn đăng ký thí nghiệm ngoài giờ (QR1, muc 'ngoai_gio'): nhóm SV – GV dạy thực hành và GV quản lý phòng ký (hoặc xác nhận trực tuyến)
+  const tgNG = (d) => ngay(d.tu_ngay) === ngay(d.den_ngay) ? 'ngày ' + ngay(d.tu_ngay) + ', từ ' + gio(d.tu_ngay) + ' đến ' + gio(d.den_ngay)
+    : 'từ ngày ' + ngay(d.tu_ngay) + ' đến ngày ' + ngay(d.den_ngay) + ', mỗi ngày từ ' + gio(d.tu_ngay) + ' đến ' + gio(d.den_ngay);
+  const NG = (d) => { const nd = d.nd, xn = nd.xn || [], th = xn.find(x => x.vai === 'th') || {}, ph = xn.filter(x => x.vai === 'phong'), daXN = xn.filter(x => x.tt);
+    const nhom = [{ ho_ten: d.ho_ten + ' (trưởng nhóm)', ma_so: d.ma_so, sdt: d.sdt }].concat(nd.nhom || []);
+    return dau('QR1', 'ĐƠN ĐĂNG KÝ THÍ NGHIỆM NGOÀI GIỜ', '(NHÓM SINH VIÊN LÀM THÍ NGHIỆM NGOÀI GIỜ HỌC THỰC HÀNH)').concat(
+      kinhGui(['- Giảng viên dạy thực hành' + (th.ten ? ': ' + th.ten : '') + ';', '- Giảng viên quản lý phòng' + (ph.length ? ': ' + ph.map(x => x.ten + ' (phòng ' + x.phong + ')').join('; ') : '') + ';', '- Bộ phận quản lý Phòng thí nghiệm ' + DV_BG + '.']),
+      [P(['Tôi tên: ', GT(d.ho_ten, 22), '   MSSV: ', GT(d.ma_so, 8)]), P(['Lớp: ', GT(d.lop, 16), '   Điện thoại: ', GT(d.sdt, 8)]),
+        P(['Là trưởng nhóm sinh viên học phần: ', GT((nd.ten_mon || '') + ' – ' + (nd.lop_th || '') + ' (mã LHP ' + (d.lop_hp || '') + ')', 26)], { al: 'both' }),
+        P(['Giảng viên dạy thực hành: ', GT(nd.gvhd || th.ten, 26)]),
+        P('Nhóm chúng tôi làm đơn này kính đề nghị Quý Thầy/Cô cho phép nhóm vào Phòng thí nghiệm làm thí nghiệm ngoài giờ học thực hành với nội dung sau:', { al: 'both' }),
+        P([R('1. Nội dung thí nghiệm: ', { b: 1 }), GT(nd.noi_dung_tn || nd.muc_dich, 30)], { al: 'both' }),
+        P([R('2. Phòng sử dụng: ', { b: 1 }), GT(d.phong, 20)]),
+        P([R('3. Thời gian: ', { b: 1 }), R(tgNG(d), { b: 1 })]),
+        P(R('4. Thành viên nhóm:', { b: 1 })),
+        bang([600, 3300, 1500, 1700, 1971], ['STT', 'Họ và tên', 'MSSV', 'Điện thoại', 'Ký tên'], nhom.map((m, i) => [i + 1, m.ho_ten, m.ma_so, m.sdt || '', '']), 3),
+        P(R('5. Thiết bị sử dụng:', { b: 1 })),
+        bang([600, 3000, 1300, 1100, 1536, 1535], ['STT', 'Tên thiết bị', 'Mã tài sản', 'Phòng', 'Tình trạng khi nhận', 'Tình trạng khi trả'], theoPhong(dsTB(d)).map((t, i) => [i + 1, t.ten + (t.model ? ' – ' + t.model : ''), t.ma_ts || '', t.phong || '', '', '']), 2),
+        ...((nd.dung_cu_ds || []).length ? [P(R('Thiết bị, dụng cụ mượn thêm:', { b: 1 })), bang([700, 4300, 1000, 3071], ['STT', 'Tên thiết bị, dụng cụ', 'SL', 'Ghi chú'], nd.dung_cu_ds.map((x, i) => [i + 1, x.ten, x.sl, x.ghi_chu || '']), 1)] : []),
+        TRONG, P(R('Nhóm chúng tôi cam kết:', { b: 1 }))],
+      dsSo(['Chỉ làm đúng nội dung thí nghiệm, đúng phòng và thời gian đã đăng ký; chỉ các thành viên có tên trong đơn được vào phòng.',
+        'Chấp hành Nội quy Phòng thí nghiệm, quy định an toàn hóa chất, phòng cháy chữa cháy; mặc áo blouse, dùng đủ bảo hộ cá nhân.',
+        'Vận hành thiết bị theo hướng dẫn, quét mã QR5 trước khi sử dụng thiết bị; khi có sự cố, dừng thí nghiệm và báo ngay giảng viên, cán bộ PTN.',
+        'Không mang hóa chất, dụng cụ, thiết bị ra khỏi phòng khi chưa được phép; không để thí nghiệm chạy khi không có người trông.',
+        'Trước khi ra về: vệ sinh khu vực làm việc, thu gom chất thải đúng nơi quy định, tắt điện, khóa nước, đóng cửa phòng.',
+        'Bồi thường hư hỏng, mất mát do lỗi của nhóm gây ra.']),
+      daXN.length ? [P(R('Xác nhận trực tuyến trên hệ thống quản lý PTN:', { b: 1 }))].concat(xn.map(x => P('-  ' + (x.vai === 'th' ? 'GV dạy thực hành' : 'GV quản lý phòng ' + x.phong) + ' ' + (x.nguoi || x.ten || '') + ': ' +
+        (x.tt ? x.tt + ' lúc ' + gio(x.tg) + ' ngày ' + ngay(x.tg) + (x.y_kien ? ' (' + x.y_kien + ')' : '') : 'chưa xác nhận'), { al: 'both' }))) : [],
+      [P(R('Đơn được duyệt khi có chữ ký (hoặc xác nhận trực tuyến) của giảng viên dạy thực hành và giảng viên quản lý phòng.', { i: 1 }), { al: 'both' })],
+      ghiChuTra(d),
+      cuoi(d, [['TRƯỞNG NHÓM', d.ho_ten], ['GV DẠY THỰC HÀNH', nd.gvhd || th.ten || ''], ['GV QUẢN LÝ PHÒNG', ph.map(x => x.ten).join(' / ')]])); };
+  const tenDon = (d) => d && d.nd && d.nd.muc === 'ngoai_gio' ? 'Đơn đăng ký thí nghiệm ngoài giờ' : TEN[d.qr];
   // Biên bản bàn giao dụng cụ của đơn QR8 lớp nhập tay (không có biên bản lớp trong thời khóa biểu): giao – trả theo chính danh sách đã đăng ký
   const BB8 = (d) => { const giao = /Đang mượn|Đã trả/.test(d.trang_thai), tra = /Đã trả/.test(d.trang_thai), bg = buoc(d, /^Đã giao/), bt = buoc(d, /^Nhận trả/);
     return dau('QR8', 'BIÊN BẢN BÀN GIAO DỤNG CỤ THỰC HÀNH', '(MƯỢN THEO ĐƠN QR8 – LỚP / MÔN NGOÀI THỜI KHÓA BIỂU)').concat(
@@ -146,9 +178,9 @@
   // d: đơn (xemDon_ / ctDon), qr: ảnh mã QR (dataURL) dẫn tới đơn trên trang quản lý
   // chân trang góc phải (cuối trang A4): "Mẫu QRx", mã đơn, mã QR
   // mẫu trả về các khối của một trang, hoặc { trang: [khối trang 1, khối trang 2…] } khi in kèm giấy tờ khác (phiếu GV mang tài sản ra: tờ trình + giấy báo)
-  const khoi = (d, bb) => { const k = (bb ? BB8 : MAU[d.qr])(d), c = chan([R((CHAN[d.qr] || 'Mẫu ' + d.qr) + (bb ? ' – Biên bản bàn giao' : ''), { b: 1, i: 1 })], [R('Mã đơn: ', { i: 1 }), R(d.id || '……………', { b: 1 })]);
+  const khoi = (d, bb) => { const k = (bb ? BB8 : MAU[d.qr])(d), c = chan([R((CHAN[d.qr] || 'Mẫu ' + d.qr) + (bb ? ' – Biên bản bàn giao' : d.nd && d.nd.muc === 'ngoai_gio' ? ' – Thí nghiệm ngoài giờ' : ''), { b: 1, i: 1 })], [R('Mã đơn: ', { i: 1 }), R(d.id || '……………', { b: 1 })]);
     return k.trang ? k.trang.map(t => t.concat([c])) : [k.concat([c])]; };
-  const taiLieu = (d, qr, bb) => bb ? { ten: 'Biên bản bàn giao dụng cụ · ' + d.id, tep: 'BBBG_' + d.id, trang: khoi(d, 1), qr } : { ten: d.qr + ' · ' + TEN[d.qr] + ' · ' + d.id, tep: d.qr + '_' + d.id, trang: khoi(d), qr };
+  const taiLieu = (d, qr, bb) => bb ? { ten: 'Biên bản bàn giao dụng cụ · ' + d.id, tep: 'BBBG_' + d.id, trang: khoi(d, 1), qr } : { ten: d.qr + ' · ' + tenDon(d) + ' · ' + d.id, tep: (d.nd && d.nd.muc === 'ngoai_gio' ? 'Don_ngoai_gio_' : d.qr + '_') + d.id, trang: khoi(d), qr };
   // ---- Biên bản bàn giao thiết bị cho phòng (PTN → giảng viên quản lý phòng) – theo mẫu "BBBG Thiet bi.docx" ----
   // bb: biên bản (bgtb_ct / Đơn của tôi): ngay, phong, ten_phong, ben_giao, ben_nhan, chuc_vu_nhan, dong [{ten, model, dvt, sl, tinh_trang, ghi_chu, tb_ct}]
   const DV_BG = 'Khoa Khoa học Sức khỏe';
@@ -175,7 +207,7 @@
         chan([R('Biên bản bàn giao thiết bị', { b: 1, i: 1 })], [R('Mã: ', { i: 1 }), R(bb.id || '……………', { b: 1 })])]);
   }
   const tlBanGiaoTB = (bb, qr) => ({ ten: 'Biên bản bàn giao thiết bị · ' + bb.id, tep: 'BBBG_thiet_bi_' + bb.id, trang: [khoiBanGiaoTB(bb)], qr });
-  window.PTN_DON_QR = { coMau, coBienBan, TEN, khoi, them, html: (d, qr, bb) => D.htmlTL(taiLieu(d, qr, bb)), docx: (d, qr, bb) => D.docxTL(taiLieu(d, qr, bb)),
+  window.PTN_DON_QR = { coMau, coBienBan, TEN, tenDon, khoi, them, html: (d, qr, bb) => D.htmlTL(taiLieu(d, qr, bb)), docx: (d, qr, bb) => D.docxTL(taiLieu(d, qr, bb)),
     xemTruoc: (d, qr, bb) => D.xemTruocTL(taiLieu(d, qr, bb)), taiWord: (d, qr, bb) => D.taiWordTL(taiLieu(d, qr, bb)),
     banGiaoTB: { html: (bb, qr) => D.htmlTL(tlBanGiaoTB(bb, qr)), xemTruoc: (bb, qr) => D.xemTruocTL(tlBanGiaoTB(bb, qr)), taiWord: (bb, qr) => D.taiWordTL(tlBanGiaoTB(bb, qr)) } };
 })();
