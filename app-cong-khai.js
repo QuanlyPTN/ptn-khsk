@@ -556,6 +556,7 @@
           nhap('muc_dich', 'Nội dung thí nghiệm', { v: nd, req: 1, ph: 'VD: Bài 3 – định lượng vitamin C, làm lại mẫu' }) +
           truong('Thành viên nhóm (ngoài bạn)', '<div class="h">Bạn là trưởng nhóm. Họ tên, MSSV (bắt buộc), điện thoại – mỗi bạn một dòng.</div><div id="tv-ng">' + tv.map(dongTVNG).join('') + '</div><button type="button" class="lnk" id="them-tv-ng">+ Thêm thành viên</button>') +
           (l ? (ps.length ? '' : '<div class="warn">Phòng của lớp trong thời khóa biểu chưa có trong danh mục – chọn phòng dùng chung hoặc phòng khác.</div>') + oPhong(ps) +
+            (ps.length ? '<div class="note" style="margin:-4px 0 8px">Phòng thực hành của lớp (<b>' + esc(ps.join(', ')) + '</b>) luôn được ghi vào đơn, có chỗ ký của GV quản lý phòng. Phòng dùng chung do cán bộ PTN quản lý, không cần GV quản lý phòng ký.</div>' : '') +
             (khac.length ? '<details class="ngoai-ds"><summary>Phòng khác – ngoài lịch học (' + khac.length + ' phòng)</summary>' + chon('phong', 'Phòng khác', khac.map(p => [p, tenP(p)]), { nhieu: 1, v: [] }) + '</details>' : '') + '<div id="o-lich"></div>' : '') +
           '<div class="hai">' + nhap('ngay', 'Từ ngày', { type: 'date', v: tu, req: 1 }) + nhap('den_ngay_ng', 'Dự kiến kết thúc (không bắt buộc)', { type: 'date', v: den }) + '</div><div class="note" style="margin:-4px 0 8px">Đợt còn hiệu lực đến khi PTN xác nhận kết thúc. Giờ vào – ra chọn khi quét <b>QR1</b> mỗi buổi đến làm.</div>';
         dienGV(l && l.gv);
@@ -1046,7 +1047,7 @@
     const quaH = (x) => moH(x) && ['Đã duyệt – đang thực hiện', 'Gia hạn', 'Chờ trả đồ'].indexOf(x.trang_thai) >= 0 && x.den_ngay && x.den_ngay < hn;
     const nhom = { can: { ten: 'Cần xử lý', don: r.don.filter(moD), hs: r.ho_so.filter(moH), xn: dsXN.filter(choXN) } };
     if (dsXN.length) nhom.XN = { ten: 'Xác nhận ngoài giờ', don: [], hs: [], xn: dsXN };
-    Object.keys(QR_TEN).forEach(q => { nhom[q] = { ten: q, don: q === 'QR7' ? [] : dsQR.filter(d => d.qr === q), hs: q === 'QR7' ? r.ho_so : [] }; });
+    Object.keys(QR_TEN).forEach(q => { nhom[q] = { ten: q, don: dsQR.filter(d => d.qr === q), hs: q === 'QR7' ? r.ho_so : [] }; });
     if (dsGV.length) nhom.GV = { ten: 'Phiếu GV', don: dsGV, hs: [] };
     nhom.tat = { ten: 'Tất cả', don: r.don, hs: r.ho_so };
     // biên bản bàn giao thiết bị cho phòng (giảng viên nhận): chỉ để xem, không tính vào "Cần xử lý"

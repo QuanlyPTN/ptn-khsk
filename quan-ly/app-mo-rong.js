@@ -99,9 +99,8 @@
   const duocXoa = () => laAdmin() || coQuyen('xoa-don', 'xu_ly'); // xóa dữ liệu QR: admin hoặc cán bộ được cấp quyền riêng
   async function manDon(p) {
     const qr = /^QR[1-8]$/.test(p[1] || '') ? p[1] : 'QR1';
-    if (qr === 'QR7') { location.hash = '#/de-tai'; return; }
     const tabs = Object.keys(QR_TEN).map(k => '<a class="btn sm ' + (k === qr ? 'chon' : 'o') + '" href="' + (k === 'QR7' ? '#/de-tai' : '#/don/' + k) + '" title="' + esc(QR_TEN[k]) + '">' + k + '</a>').join('');
-    const nd = trang('Đơn ' + qr + ' · ' + esc(QR_TEN[qr]), '<button class="btn o sm" id="b-xuat" title="Theo tháng đang chọn (hoặc tất cả)">Xuất Excel / in</button>', '<span class="btns">' + tabs + '</span>');
+    const nd = trang(qr === 'QR7' ? '🌙 Thí nghiệm ngoài giờ (QR7) · đơn đăng ký đợt' : 'Đơn ' + qr + ' · ' + esc(QR_TEN[qr]), (qr === 'QR7' ? '<a class="btn o sm" href="#/de-tai">🎓 Hồ sơ đề tài</a>' : '') + '<button class="btn o sm" id="b-xuat" title="Theo tháng đang chọn (hoặc tất cả)">Xuất Excel / in</button>', '<span class="btns">' + tabs + '</span>');
     const ds = await api('don_ds', { qr }); S.cache.don = ds;
     const laNG = (d) => d.nd && (d.nd.muc === 'ngoai_gio' || d.nd.muc === 'ngd'), locNG = () => !!($('f-ng') && $('f-ng').checked);
     const dem = (f) => ds.filter(f).length, mo = (d) => ['Đã trả – hoàn tất', 'Đã cấp phát', 'Từ chối'].indexOf(d.trang_thai) < 0;
@@ -117,7 +116,7 @@
       const q = boDau($('q').value), tt = $('f-tt').value, nghi = $('f-nghi').checked, th = $('f-th').value;
       const l = ds.filter(d => (!th || String(d.tg).slice(0, 7) === th) && (!q || boDau([d.id, d.ho_ten, d.ma_so, d.sdt, tomTat(d)].join(' ')).indexOf(q) >= 0) && (!nghi || d.nghi) && (!locNG() || laNG(d)) &&
         (tt === '' || (tt === 'chua' ? mo(d) : tt === 'dang' ? (d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') : tt === 'qh' ? d.qua_han : d.trang_thai === tt)));
-      $('kq').innerHTML = !l.length ? '<div class="card empty">Không có đơn nào.</div>' : '<div class="tbl-wrap"><table><thead><tr>' + (duocXoa() ? '<th style="width:28px"><input type="checkbox" id="chon-het-don" title="Chọn tất cả đơn đang hiện"></th>' : '') + '<th>Mã đơn</th><th>Gửi lúc</th><th>Người đăng ký</th>' + (qr === 'QR1' ? '<th>Phòng</th><th>Thiết bị – dụng cụ mượn thêm</th>' : '<th>Nội dung</th>') + '<th>Thời gian</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
+      $('kq').innerHTML = !l.length ? '<div class="card empty">Không có đơn nào.</div>' : '<div class="tbl-wrap"><table><thead><tr>' + (duocXoa() ? '<th style="width:28px"><input type="checkbox" id="chon-het-don" title="Chọn tất cả đơn đang hiện"></th>' : '') + '<th>Mã đơn</th><th>Gửi lúc</th><th>Người đăng ký</th>' + ((qr === 'QR1' || qr === 'QR7') ? '<th>Phòng</th><th>Thiết bị – dụng cụ mượn thêm</th>' : '<th>Nội dung</th>') + '<th>Thời gian</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
         l.slice(0, 500).map(d => '<tr class="click" data-id="' + esc(d.id) + '">' + (duocXoa() ? '<td><input type="checkbox" data-chon-don="' + esc(d.id) + '"></td>' : '') + '<td class="mono">' + esc(d.id) + '</td><td style="white-space:nowrap">' + ngayVN(d.tg) + '</td><td><b>' + esc(d.ho_ten) + '</b><div class="note">' + esc(d.ma_so + ' · ' + d.doi_tuong) + '</div>' +
           (d.nghi ? '<span class="tag t-bad" title="Một máy gửi cho nhiều người, hoặc một người gửi từ nhiều máy">⚠ nghi đăng ký thay</span>' : '') + (d.nd.dang_ky_thay ? ' <span class="tag t-gray">SV đăng ký thay GV</span>' : '') + (laNG(d) ? ' <span class="tag t-warn" title="' + esc(d.nd.xn_txt || '') + '">🌙 ' + (d.nd.muc === 'ngd' ? 'buổi ngoài giờ – đợt ' + esc(d.nd.ngd) : 'đợt ngoài giờ') + '</span>' : '') + '</td>' + (qr === 'QR1'
             ? '<td style="white-space:nowrap">' + dsPhongDon(d).map(x => '<div><b>' + esc(x) + '</b></div>').join('') + '</td><td>' +
@@ -147,11 +146,11 @@
       const r = await chay(e.target, () => api('don_xoa', { ids })); toast('Đã xóa ' + r.so_don + ' đơn'); dieuHuong(); };
     // xuất Excel / in: theo tháng đang chọn (hoặc tất cả)
     $('b-xuat').onclick = () => { const th = $('f-th').value, ng = locNG(), dsX = ds.filter(d => (!th || String(d.tg).slice(0, 7) === th) && (!ng || laNG(d))), nhanTh = th ? 'tháng ' + th.slice(5) + '/' + th.slice(0, 4) : 'tất cả các tháng';
-      window.PTN_IN.xemTruoc({ ten: 'Don ' + qr + ' ' + (th || homNay()), trang: [window.PTN_IN.bang({ ten: 'Don ' + qr, huong: 'ngang', ky: KY_BC, tieuDe: (ng ? 'DANH SÁCH THÍ NGHIỆM NGOÀI GIỜ (ĐƠN QR1)' : 'DANH SÁCH ĐƠN ' + qr + ' – ' + QR_TEN[qr].toUpperCase()) + (th ? ' – THÁNG ' + th.slice(5) + '/' + th.slice(0, 4) : ''),
+      window.PTN_IN.xemTruoc({ ten: 'Don ' + qr + ' ' + (th || homNay()), trang: [window.PTN_IN.bang({ ten: 'Don ' + qr, huong: 'ngang', ky: KY_BC, tieuDe: (qr === 'QR7' ? 'DANH SÁCH ĐĂNG KÝ THÍ NGHIỆM NGOÀI GIỜ (QR7)' : ng ? 'DANH SÁCH BUỔI THÍ NGHIỆM NGOÀI GIỜ (ĐƠN QR1)' : 'DANH SÁCH ĐƠN ' + qr + ' – ' + QR_TEN[qr].toUpperCase()) + (th ? ' – THÁNG ' + th.slice(5) + '/' + th.slice(0, 4) : ''),
       phuDe: 'Xuất ngày ' + ngayVN(homNay()) + ' · ' + nhanTh + ' · ' + dsX.length + ' đơn', cot: [{ ten: 'STT', rong: 5, can: 'c' }, { ten: 'MÃ ĐƠN', rong: 10 }, { ten: 'GỬI LÚC', rong: 15 }, { ten: 'HỌ TÊN', rong: 20 }, { ten: 'MSSV / MÃ VC', rong: 12 }, { ten: 'ĐIỆN THOẠI', rong: 12 },
-        ...(qr === 'QR1' ? [{ ten: 'PHÒNG', rong: 14 }, { ten: 'THIẾT BỊ – DỤNG CỤ MƯỢN THÊM', rong: 30 }, { ten: 'NỘI DUNG – MỤC ĐÍCH', rong: 20 }] : [{ ten: 'NỘI DUNG', rong: 42 }]),
+        ...((qr === 'QR1' || qr === 'QR7') ? [{ ten: 'PHÒNG', rong: 14 }, { ten: 'THIẾT BỊ – DỤNG CỤ MƯỢN THÊM', rong: 30 }, { ten: 'NỘI DUNG – MỤC ĐÍCH', rong: 20 }] : [{ ten: 'NỘI DUNG', rong: 42 }]),
         { ten: 'THỜI GIAN', rong: 22 }, { ten: 'TRẠNG THÁI', rong: 15 }, { ten: 'NGƯỜI XỬ LÝ', rong: 15 }],
-      dong: dsX.map((d, i) => [i + 1, d.id, ngayVN(d.tg), d.ho_ten, d.ma_so, d.sdt].concat(qr === 'QR1' ? [dsPhongDon(d).join('\n'), dsMuonThem(d).join('\n'), mucDichQR1(d)] : [tomTat(d)],
+      dong: dsX.map((d, i) => [i + 1, d.id, ngayVN(d.tg), d.ho_ten, d.ma_so, d.sdt].concat((qr === 'QR1' || qr === 'QR7') ? [dsPhongDon(d).join('\n'), dsMuonThem(d).join('\n'), mucDichQR1(d)] : [tomTat(d)],
         [thoiGian(d), d.trang_thai + (d.qua_han ? ' (quá hạn)' : ''), d.nguoi_xu_ly])) })] }); };
     if (p[2]) hopDon(decodeURIComponent(p[2]));
   }
@@ -173,8 +172,8 @@
     const tt = d.trang_thai, dangMo = tt === 'Đang mượn' || tt === 'Đang dùng', coBang = d.qr === 'QR3' || d.qr === 'QR8', choGiao = tt === 'Chờ duyệt' || tt === 'Đã duyệt';
     const kv = [['Người đăng ký', d.ho_ten + ' – ' + d.ma_so + ' (' + d.doi_tuong + ')'], ['Lớp / bộ môn', [d.lop, d.bo_mon].filter(Boolean).join(' · ')], ['Liên hệ', [d.sdt, d.email].filter(Boolean).join(' · ')],
       ['Phòng', d.qr === 'QR1' ? dsPhongDon(d).join('\n') : d.phong], ['Tủ', d.tu], ['Thiết bị', d.qr === 'QR1' ? '' : d.ten_tb.join('; ')],
-      ['Thiết bị, dụng cụ mượn thêm', d.qr === 'QR1' ? dsMuonThem(d).join('\n') : ''], ['Lớp học phần', d.lop_hp], ['Từ', ngayVN(d.tu_ngay)], ['Đến / hạn', ngayVN(d.den_ngay)]]
-      .concat(Object.keys(ND_TEN).filter(k => d.nd[k] && !(d.qr === 'QR1' && k === 'dung_cu')).map(k => [ND_TEN[k], k === 'dung_cho' ? DUNG_CHO[d.nd[k]] || d.nd[k] : String(d.nd[k])])).filter(x => x[1]);
+      ['Thiết bị, dụng cụ mượn thêm', d.qr === 'QR1' || d.qr === 'QR7' ? dsMuonThem(d).join('\n') : ''], ['Lớp học phần', d.lop_hp], ['Từ', ngayVN(d.tu_ngay)], ['Đến / hạn', ngayVN(d.den_ngay)]]
+      .concat(Object.keys(ND_TEN).filter(k => d.nd[k] && !((d.qr === 'QR1' || d.qr === 'QR7') && k === 'dung_cu')).map(k => [ND_TEN[k], k === 'dung_cho' ? DUNG_CHO[d.nd[k]] || d.nd[k] : String(d.nd[k])])).filter(x => x[1]);
     let h = (vt >= 0 ? '<div class="nav-ds" style="float:right"><button class="btn o sm" data-nav="' + esc(dsId[vt - 1] || '') + '"' + (vt ? '' : ' disabled') + '>‹ Trước</button><span class="note">' + (vt + 1) + ' / ' + dsId.length + '</span><button class="btn o sm" data-nav="' + esc(dsId[vt + 1] || '') + '"' + (vt < dsId.length - 1 ? '' : ' disabled') + '>Tiếp ›</button></div>' : '') +
       '<h2>' + d.qr + ' · ' + esc(d.id) + ' ' + tagTT(tt, d.qua_han) + '</h2><p class="note">' + esc(QR_TEN[d.qr]) + ' · gửi ' + ngayVN(d.tg) + ' · mã máy ' + esc(d.ma_may) + '</p>' +
       (window.PTN_DON_QR && window.PTN_DON_QR.coMau(d.qr) ? '<div class="btns" style="margin-bottom:8px"><button class="btn o sm" id="b-in-don">🖨 ' + esc(window.PTN_DON_QR.TEN[d.qr]) + ' – xem trước, in / Word</button>' + (window.PTN_DON_QR.coBienBan(d) ? '<button class="btn o sm" id="b-in-bb8">🖨 Biên bản bàn giao dụng cụ</button>' : '') + '</div>' : '') +
@@ -186,7 +185,7 @@
       d.nd.dong.map((x, i) => '<tr><td>' + esc(x.ten) + (x.dong ? '' : ' <span class="tag t-warn">ngoài biên bản</span>') + '</td><td>' + esc(x.dvt) + '</td><td class="num">' + fmt(x.sl) + '</td>' + (choGiao ? '<td><input type="number" step="any" min="0" data-i="' + i + '" value="' + esc(x.sl) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>';
     if (choGiao && d.qr === 'QR3' && !d.bb) h += '<div id="chon-bb"></div>';
     h += '<h2 style="margin-top:12px">Xử lý</h2><div id="xl">';
-    if (d.qr === 'QR1' && d.nd.muc === 'ngoai_gio' && ['Đã duyệt', 'Đang mượn', 'Đang dùng'].indexOf(tt) >= 0) h += '<div class="btns"><button class="btn red o" data-hd="ket_thuc_ng">🌙 Kết thúc đợt ngoài giờ</button></div><p class="note">Đợt đang hiệu lực: thành viên nhóm đăng ký từng buổi bằng QR1. Kết thúc đợt thì nhóm không đăng ký buổi mới được nữa.</p>';
+    if (d.nd.muc === 'ngoai_gio' && ['Đã duyệt', 'Đang mượn', 'Đang dùng'].indexOf(tt) >= 0) h += '<div class="btns"><button class="btn red o" data-hd="ket_thuc_ng">🌙 Kết thúc đợt ngoài giờ</button></div><p class="note">Đợt đang hiệu lực: thành viên nhóm đăng ký từng buổi bằng QR1. Kết thúc đợt thì nhóm không đăng ký buổi mới được nữa.</p>';
     if (choGiao) h += '<div class="btns">' + (tt === 'Chờ duyệt' && !coBang ? '<button class="btn o" data-hd="duyet">Duyệt</button>' : '') + (tt === 'Chờ duyệt' && coBang ? '<button class="btn o" data-hd="duyet">Duyệt (chưa cấp)</button>' : '') +
       '<button class="btn" data-hd="giao">' + ({ QR3: 'Ghi đã cấp → cộng vào biên bản', QR4: 'Giao chìa khóa', QR6: 'Giao chìa tủ', QR8: 'Ghi đã giao → biên bản dụng cụ' }[d.qr] || 'Đã giao') + '</button></div>' +
       '<div class="form-grid" style="margin-top:8px">' + o('ly_do', 'Lý do từ chối', { full: 1 }) + '</div><button class="btn red sm" data-hd="tu_choi">Từ chối</button>';
@@ -295,7 +294,7 @@
   // ---------------- Hồ sơ đề tài ----------------
   async function manDeTai(p) {
     if (p[1]) return manHoSo(decodeURIComponent(p[1]));
-    const nd = trang('Hồ sơ đề tài KLTN – NCKH (QR7)');
+    const nd = trang('Hồ sơ đề tài KLTN – NCKH (QR7)', '<a class="btn o sm" href="#/don/QR7">🌙 Thí nghiệm ngoài giờ (đơn đăng ký đợt)</a>');
     const ds = await api('hs_ds');
     nd.innerHTML = '<div class="tools"><input type="search" id="q" placeholder="Tìm mã, tên đề tài, GVHD, MSSV…"><select id="f-tt"><option value="chua">Chưa đóng</option>' + S.dm.trang_thai_hs.map(t => '<option>' + esc(t) + '</option>').join('') + '<option value="">Tất cả</option></select>' +
       '<select id="f-th" title="Tháng tạo hồ sơ"><option value="">Tất cả các tháng (' + ds.length + ')</option>' + thangDon(ds).map(t => '<option value="' + t + '">Tháng ' + t.slice(5) + '/' + t.slice(0, 4) + ' (' + ds.filter(x => String(x.tg).slice(0, 7) === t).length + ')</option>').join('') + '</select>' +

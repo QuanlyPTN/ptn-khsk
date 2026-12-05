@@ -130,7 +130,7 @@
         P(['Giảng viên dạy thực hành: ', GT(nd.gvhd || th.ten, 26)]),
         P('Nhóm chúng tôi làm đơn này kính đề nghị Quý Thầy/Cô cho phép nhóm vào Phòng thí nghiệm làm thí nghiệm ngoài giờ học thực hành với nội dung sau:', { al: 'both' }),
         P([R('1. Nội dung thí nghiệm: ', { b: 1 }), GT(nd.noi_dung_tn || nd.muc_dich, 30)], { al: 'both' }),
-        P([R('2. Phòng sử dụng: ', { b: 1 }), GT(d.phong, 20)]),
+        P([R('2. Phòng sử dụng: ', { b: 1 }), GT(d.phong, 20)].concat(!nd.phong_lop ? [] : d.phong === nd.phong_lop ? [' (phòng thực hành của lớp)'] : [' (phòng thực hành của lớp: ', R(nd.phong_lop, { b: 1 }), ')']), { al: 'both' }),
         P([R('3. Thời gian: ', { b: 1 }), R(tgNG(d), { b: 1 })]),
         P(R('4. Thành viên nhóm:', { b: 1 })),
         bang([600, 3300, 1500, 1700, 1971], ['STT', 'Họ và tên', 'MSSV', 'Điện thoại', 'Ký tên'], nhom.map((m, i) => [i + 1, m.ho_ten, m.ma_so, m.sdt || '', '']), 3),
@@ -170,6 +170,7 @@
   const coBienBan = (d) => d.qr === 'QR8' && !!(d.nd && d.nd.lop_tu_nhap) && d.trang_thai !== 'Từ chối';
   const TEN = { QR1: 'Đơn mượn phòng, TB – DC trong ngày', QR2: 'Đơn mượn thiết bị dài ngày', QR3: 'Phiếu đề nghị cấp bổ sung hóa chất', QR4: 'Phiếu mượn chìa khóa',
     QR5: 'Phiếu ghi nhận sử dụng', QR6: 'Đơn đăng ký sử dụng tủ', QR8: 'Phiếu đề nghị mượn thêm dụng cụ' };
+  MAU.QR7 = (d) => NG(d); TEN.QR7 = 'Đơn đăng ký thí nghiệm ngoài giờ'; // đơn đợt ngoài giờ (QR7) – hồ sơ đề tài QR7 dùng don-phu-luc.js
   const coMau = (qr) => !!MAU[qr];
   // mẫu đăng ký từ tệp khác (phieu-gv.js – mục Giảng viên): mã, tên, hàm dựng khối, nhãn chân trang (mặc định "Mẫu <mã>")
   const CHAN = {};
