@@ -120,8 +120,7 @@
         ghiChuTra(d), cuoi(d, [['NGƯỜI MƯỢN', d.ho_ten], ['GIẢNG VIÊN HƯỚNG DẪN', gv(d) ? d.ho_ten : d.nd.gvhd], 'CÁN BỘ PTN'])); }
   };
   // Đơn đăng ký thí nghiệm ngoài giờ (QR1, muc 'ngoai_gio'): nhóm SV – GV dạy thực hành và GV quản lý phòng ký (hoặc xác nhận trực tuyến)
-  const tgNG = (d) => ngay(d.tu_ngay) === ngay(d.den_ngay) ? 'ngày ' + ngay(d.tu_ngay) + ', từ ' + gio(d.tu_ngay) + ' đến ' + gio(d.den_ngay)
-    : 'từ ngày ' + ngay(d.tu_ngay) + ' đến ngày ' + ngay(d.den_ngay) + ', mỗi ngày từ ' + gio(d.tu_ngay) + ' đến ' + gio(d.den_ngay);
+  const tgNG = (d) => ngay(d.tu_ngay) === ngay(d.den_ngay) ? 'ngày ' + ngay(d.tu_ngay) : 'từ ngày ' + ngay(d.tu_ngay) + ' đến ngày ' + ngay(d.den_ngay); // đơn đợt: chỉ ngày; giờ vào – ra theo từng buổi (QR1)
   const NG = (d) => { const nd = d.nd, xn = nd.xn || [], th = xn.find(x => x.vai === 'th') || {}, ph = xn.filter(x => x.vai === 'phong'), daXN = xn.filter(x => x.tt);
     const nhom = [{ ho_ten: d.ho_ten + ' (trưởng nhóm)', ma_so: d.ma_so, sdt: d.sdt }].concat(nd.nhom || []);
     return dau('QR1', 'ĐƠN ĐĂNG KÝ THÍ NGHIỆM NGOÀI GIỜ', '(NHÓM SINH VIÊN LÀM THÍ NGHIỆM NGOÀI GIỜ HỌC THỰC HÀNH)').concat(

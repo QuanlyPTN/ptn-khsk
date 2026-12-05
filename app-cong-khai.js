@@ -423,8 +423,8 @@
           f = chon('noi_dung', 'Nội dung đăng ký', ['Mượn phòng', 'Mượn thiết bị – dụng cụ', 'Mượn phòng + thiết bị – dụng cụ'], { v: 'Mượn phòng', req: 1 }) +
             (ngMode ? '<input type="radio" name="muc" value="ngoai_gio" checked hidden>' : chon('muc', 'Mục đích sử dụng', muc, { v: !gv && ds.length ? 'hs:' + ds[0].id : dotNG.length ? 'ng:' + dotNG[0].id : 'khac', req: 1,
               h: gv ? '' : 'Đồ án / NCKH: chỉ mượn được phòng, thiết bị đã đăng ký trong hồ sơ QR7. Học thực hành: phòng của lớp học phần theo thời khóa biểu. Ngoài giờ <mã>: buổi làm theo đợt thí nghiệm ngoài giờ đã duyệt (tự duyệt; đăng ký đợt ở QR7). Nội dung khác: mượn phòng, thiết bị tại ' + esc(pql) + '.' })) +
-            '<div id="o-muc"></div>' + nhap('ngay', 'Ngày sử dụng', { type: 'date', v: homNay(), req: 1 }) +
-            '<div class="hai">' + nhap('gio_bd', 'Giờ bắt đầu', { type: 'time', v: gioNay(), req: 1 }) + nhap('gio_kt', 'Giờ trả', { type: 'time', v: gioNay(180), req: 1 }) + '</div>' +
+            '<div id="o-muc"></div>' + (ngMode ? '' : nhap('ngay', 'Ngày sử dụng', { type: 'date', v: homNay(), req: 1 }) +
+            '<div class="hai">' + nhap('gio_bd', 'Giờ bắt đầu', { type: 'time', v: gioNay(), req: 1 }) + nhap('gio_kt', 'Giờ trả', { type: 'time', v: gioNay(180), req: 1 }) + '</div>') +
             '<div id="o-tb"></div><div id="o-khung"></div><div id="o-dc-them">' + truong('Thiết bị, dụng cụ cần mượn thêm', '<div class="h">Tên, số lượng (bắt buộc), ghi chú – mỗi thứ một khung.</div><div id="dc-them"></div><button type="button" class="lnk" id="them-dc">+ Thêm thiết bị, dụng cụ</button>') + '</div>' +
             nhap('gvhd', 'Giảng viên hướng dẫn / giảng viên dạy thực hành');
         }
@@ -483,6 +483,7 @@
     const KH = {};
     const veKhung = async () => {
       const box = $('o-khung'); if (!box) return;
+      if (form.dataset.muc === 'ngoai_gio') { box.innerHTML = ''; Object.keys(KH).forEach(k => delete KH[k]); return; } // đơn đợt ngoài giờ: khung giờ chọn ở từng buổi (QR1)
       const ngay = (form.querySelector('[name=ngay]') || {}).value, ids = [...form.querySelectorAll('[name=thiet_bi]:checked')].map(i => i.value).filter(id => (S.dm.thiet_bi.find(t => t.id === id) || {}).khung_gio);
       Object.keys(KH).forEach(id => { if (ids.indexOf(id) < 0) delete KH[id]; });
       const gio = (khoa) => ['gio_bd', 'gio_kt'].forEach(n => { const i = form.querySelector('[name=' + n + ']'); if (i) { i.readOnly = khoa; i.classList.toggle('khoa', khoa); } });
@@ -548,7 +549,7 @@
         dienGV(y.gvhd);
       } else if (m === 'ngoai_gio') { // thí nghiệm ngoài giờ: lớp học phần + nhóm + phòng bất kỳ (phòng của lớp, dùng chung, phòng khác ngoài lịch học) + đến ngày
         const cu = (form.querySelector('[name=lop_hp]') || {}).value || '', l = S.dm.lop.find(y => y.ma_lhp === cu), ps = l ? phongLop(l) : [], tv = docTV();
-        const khac = S.dm.phong.map(p => p.ma).filter(p => them(ps).indexOf(p) < 0), den = (form.querySelector('[name=den_ngay_ng]') || {}).value || '';
+        const khac = S.dm.phong.map(p => p.ma).filter(p => them(ps).indexOf(p) < 0), den = (form.querySelector('[name=den_ngay_ng]') || {}).value || '', tu = (form.querySelector('[name=ngay]') || {}).value || homNay();
         box.innerHTML = '<div class="pre">Nhóm sinh viên đăng ký vào PTN làm thí nghiệm ngoài giờ học thực hành. Gửi xong, đơn hiện trên điện thoại: <b>in đơn, lấy chữ ký GV dạy thực hành và GV quản lý phòng, nộp PTN</b> – hoặc chờ hai GV <b>xác nhận trực tuyến</b> (đủ xác nhận là đơn được duyệt, không cần in).</div>' +
           (S.dm.lop.length ? chonO('lop_hp', 'Lớp học phần thực hành', S.dm.lop.map(y => [y.ma_lhp, y.ten_mon + ' – ' + y.lop + (y.nhom ? ' nhóm ' + y.nhom : '') + (y.gv ? ' – ' + y.gv : '') + (y.phong ? ' (' + y.phong + ')' : '')]), { v: cu, req: 1, h: 'Theo thời khóa biểu học kỳ ' + esc(S.dm.hk || '') })
             : '<div class="warn">Chưa có thời khóa biểu thực hành học kỳ này – liên hệ PTN.</div>') +
@@ -556,7 +557,7 @@
           truong('Thành viên nhóm (ngoài bạn)', '<div class="h">Bạn là trưởng nhóm. Họ tên, MSSV (bắt buộc), điện thoại – mỗi bạn một dòng.</div><div id="tv-ng">' + tv.map(dongTVNG).join('') + '</div><button type="button" class="lnk" id="them-tv-ng">+ Thêm thành viên</button>') +
           (l ? (ps.length ? '' : '<div class="warn">Phòng của lớp trong thời khóa biểu chưa có trong danh mục – chọn phòng dùng chung hoặc phòng khác.</div>') + oPhong(ps) +
             (khac.length ? '<details class="ngoai-ds"><summary>Phòng khác – ngoài lịch học (' + khac.length + ' phòng)</summary>' + chon('phong', 'Phòng khác', khac.map(p => [p, tenP(p)]), { nhieu: 1, v: [] }) + '</details>' : '') + '<div id="o-lich"></div>' : '') +
-          nhap('den_ngay_ng', 'Đến ngày (nếu làm nhiều ngày)', { type: 'date', v: den, h: 'Để trống nếu chỉ làm trong "Ngày sử dụng". Tối đa 01 tháng; giờ bắt đầu – giờ trả áp dụng cho mỗi ngày.' });
+          '<div class="hai">' + nhap('ngay', 'Từ ngày', { type: 'date', v: tu, req: 1 }) + nhap('den_ngay_ng', 'Đến ngày', { type: 'date', v: den || tu, req: 1 }) + '</div><div class="note" style="margin:-4px 0 8px">Thời gian của đợt, tối đa 01 tháng. Giờ vào – ra chọn khi quét <b>QR1</b> mỗi buổi đến làm.</div>';
         dienGV(l && l.gv);
         $('them-tv-ng').onclick = () => $('tv-ng').insertAdjacentHTML('beforeend', dongTVNG({}));
         $('tv-ng').onclick = (e) => { const b = e.target.closest('[data-xoa-tv]'); if (b) b.closest('.tv-ng').remove(); };
@@ -685,7 +686,7 @@
         else delete d.den_ngay_ng;
         if (d.muc === 'khac' && !(v.muc_dich || '').trim()) { $('err').textContent = 'Ghi rõ nội dung sử dụng'; return; } }
       if (qr === 'QR1') { d.dung_cu = $('o-dc-them') && $('o-dc-them').classList.contains('hide') ? [] : docDong('dc-them'); const thieu = d.dung_cu.find(x => !(+x.sl > 0)); if (thieu) { $('err').textContent = 'Nhập số lượng cho "' + thieu.ten + '"'; return; }
-        const kt = form.khungThieu(); if (kt.length) { $('err').textContent = 'Chọn khung giờ cho thiết bị "' + kt[0] + '"'; return; } d.khung = form.khungChon(); }
+        const kt = d.muc === 'ngoai_gio' ? [] : form.khungThieu(); if (kt.length) { $('err').textContent = 'Chọn khung giờ cho thiết bị "' + kt[0] + '"'; return; } d.khung = form.khungChon(); }
       if (['QR1', 'QR4', 'QR5', 'QR6'].indexOf(qr) >= 0 && !(v.phong || []).length) { $('err').textContent = 'Chọn ít nhất một phòng'; return; }
       if (qr === 'QR6') { // mỗi phòng một tủ
         d.tu_ds = v.phong.map(p => ({ phong: p, so: v['tu_' + p] || '' })); Object.keys(d).filter(k => /^tu_[A-Z]/.test(k)).forEach(k => delete d[k]);
@@ -1034,7 +1035,7 @@
     const theXN = (d) => '<div class="card"><div class="dong-don"><span><span class="q">NG</span> <b>' + esc(d.id) + '</b></span>' + tagTT(d.trang_thai) + '</div>' +
       '<div><b>' + esc(d.ho_ten) + '</b> – ' + esc(d.ma_so) + (d.lop ? ' · ' + esc(d.lop) : '') + (d.sdt ? ' · ' + esc(d.sdt) : '') + '</div>' +
       '<div class="note">' + esc((d.nd.ten_mon || '') + ' – ' + (d.nd.lop_th || '') + ' (LHP ' + d.lop_hp + ')') + '</div>' +
-      '<div>Nội dung: ' + esc(d.nd.noi_dung_tn || d.nd.muc_dich || '') + '</div><div class="note">Phòng <b>' + esc(d.phong) + '</b> · ' + esc(ngayVN(d.tu_ngay) + ' → ' + ngayVN(d.den_ngay)) + '</div>' +
+      '<div>Nội dung: ' + esc(d.nd.noi_dung_tn || d.nd.muc_dich || '') + '</div><div class="note">Phòng <b>' + esc(d.phong) + '</b> · ' + esc(ngayVN(String(d.tu_ngay).slice(0, 10)) + ' → ' + ngayVN(String(d.den_ngay).slice(0, 10))) + '</div>' +
       '<div class="note">Nhóm: ' + esc(d.nd.nhom_txt || '') + '</div>' + (d.ten_tb.length ? '<div class="note">Thiết bị: ' + esc(d.ten_tb.join('; ')) + '</div>' : '') + dongXN(d) +
       (d.ly_do ? '<div class="err">' + esc(d.ly_do) + '</div>' : '') +
       (choXN(d) ? '<textarea data-xn-yk="' + esc(d.id) + '" placeholder="Ý kiến (bắt buộc khi không đồng ý)" style="width:100%;margin-top:6px"></textarea><div class="dong-don" style="gap:8px;justify-content:flex-start"><button type="button" class="btn g" data-xn-ok="' + esc(d.id) + '">✓ Đồng ý</button><button type="button" class="btn o" data-xn-no="' + esc(d.id) + '">Không đồng ý</button></div>' : '') +
