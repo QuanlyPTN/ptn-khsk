@@ -15,7 +15,7 @@
     QR4: ['Mượn – trả chìa khóa phòng', '<b>GV:</b> mượn chìa khóa phòng tại phòng Bảo vệ, trả chìa sau khi dùng xong.'],
     QR5: ['Bắt buộc quét trước khi dùng thiết bị', '<b>GV, SV:</b> <b>bắt buộc quét trước khi dùng thiết bị</b> – ghi nhật ký sử dụng phòng, thiết bị.'],
     QR6: ['Cất đồ, mẫu thí nghiệm', '<b>GV, SV:</b> đăng ký sử dụng tủ để cất đồ, mẫu thí nghiệm.'],
-    QR7: ['Khai đề tài → in đơn → GVHD ký → nộp PTN', '<b>SV:</b> khai hồ sơ đề tài Đồ án – KLTN – NCKH (nhóm, GVHD, phòng, thiết bị, dụng cụ) → in đơn → GVHD ký → nộp đơn về PTN.'],
+    QR7: ['Hồ sơ đề tài · Đăng ký thí nghiệm ngoài giờ', '<b>SV:</b> khai hồ sơ đề tài Đồ án – KLTN – NCKH (nhóm, GVHD, phòng, thiết bị, dụng cụ) → in đơn → GVHD ký → nộp đơn về PTN. <b>Đăng ký thí nghiệm ngoài giờ</b> (nhóm lớp thực hành) → GV dạy thực hành, GV quản lý phòng xác nhận → mỗi buổi đến làm quét QR1.'],
     QR8: ['GV: thêm dụng cụ cho lớp TH<br>SV: thêm cho đề tài', '<b>GV:</b> đăng ký mượn thêm dụng cụ cho lớp thực hành.<br><b>SV:</b> mượn thêm phòng, thiết bị, dụng cụ cho Đồ án – KLTN – NCKH (nhập mã hồ sơ QR7).'] };
   const HS_SUA = ['Chờ nộp bản ký', 'Đã nhận đơn ký']; // hồ sơ QR7 người tạo còn sửa được (PTN duyệt rồi thì khóa)
   const congDung = (q) => QR_CONG[q] ? '<div class="cd">' + QR_CONG[q][1] + '</div>' : '';
@@ -407,7 +407,8 @@
     await danhMuc();
     const p = hoSo(), gv = p.doi_tuong === 'Giảng viên';
     if (qr === 'QR7') return trangQR7();
-    let h = '<h2>' + qr + ' – ' + esc(QR_TEN[qr]) + '</h2>' + congDung(qr) + '<div class="pre"><b>✓ Người đăng ký:</b> ' + esc(p.ho_ten + ' · ' + p.ma_so + ' · ' + p.sdt) + ' <a class="lnk" href="#/ho-so">Thông tin</a></div>';
+    const ngMode = qr === 'QR1' && chonSan === '~NG'; // QR7 → "Đăng ký thí nghiệm ngoài giờ": dùng lại form QR1, mục đích cố định ngoai_gio
+    let h = (ngMode ? '<h2>QR7 – Đăng ký thí nghiệm ngoài giờ</h2>' + chuyenQR7('ng') + (gv ? '<div class="warn">Đăng ký thí nghiệm ngoài giờ dành cho sinh viên.</div>' : '') : '<h2>' + qr + ' – ' + esc(QR_TEN[qr]) + '</h2>' + congDung(qr)) + '<div class="pre"><b>✓ Người đăng ký:</b> ' + esc(p.ho_ten + ' · ' + p.ma_so + ' · ' + p.sdt) + ' <a class="lnk" href="#/ho-so">Thông tin</a></div>';
     if ((qr === 'QR2' || qr === 'QR4') && !gv) h += '<div class="warn">' + qr + ' dành cho giảng viên. Nếu bạn là giảng viên, sửa "Đối tượng" trong thông tin cá nhân.</div>';
     const ds = await hoSoCuaToi().catch(() => []);
     const dotNG = qr === 'QR1' && !gv && (hoSo() || {}).ma_so ? await api('ck_dot_ng', { ma_so: hoSo().ma_so }).catch(() => []) : []; // đợt ngoài giờ đã duyệt của nhóm
@@ -418,10 +419,10 @@
         { // Mục đích sử dụng: đồ án / NCKH (hồ sơ QR7 có tên mình) → chỉ phòng, thiết bị đã đăng ký; nội dung khác → phòng quản lý (S.dm.phong_qr1); giảng viên chọn mọi phòng
           const pql = (S.dm.phong_qr1 || []).join(', ');
           const muc = (gv ? [] : ds).map(x => ['hs:' + x.id, '<b>Đồ án / NCKH ' + esc(x.id) + '</b> – ' + esc(x.ten)])
-            .concat(dotNG.map(x => ['ng:' + x.id, '<b>🌙 Ngoài giờ ' + esc(x.id) + '</b> – ' + esc(x.ten_mon) + ' <span class="note">(đến ' + esc(x.den.split('-').reverse().join('/')) + ')</span>']), [['th', 'Học thực hành']], gv ? [] : [['ngoai_gio', 'Đăng ký thí nghiệm ngoài giờ <span class="note">(nhóm sinh viên làm thêm ngoài giờ học thực hành)</span>']], [['khac', 'Nội dung khác']]);
+            .concat(dotNG.map(x => ['ng:' + x.id, '<b>🌙 Ngoài giờ ' + esc(x.id) + '</b> – ' + esc(x.ten_mon) + ' <span class="note">(đến ' + esc(x.den.split('-').reverse().join('/')) + ')</span>']), [['th', 'Học thực hành'], ['khac', 'Nội dung khác']]);
           f = chon('noi_dung', 'Nội dung đăng ký', ['Mượn phòng', 'Mượn thiết bị – dụng cụ', 'Mượn phòng + thiết bị – dụng cụ'], { v: 'Mượn phòng', req: 1 }) +
-            chon('muc', 'Mục đích sử dụng', muc, { v: !gv && ds.length ? 'hs:' + ds[0].id : dotNG.length ? 'ng:' + dotNG[0].id : 'khac', req: 1,
-              h: gv ? '' : 'Đồ án / NCKH: chỉ mượn được phòng, thiết bị đã đăng ký trong hồ sơ QR7. Học thực hành: phòng của lớp học phần theo thời khóa biểu. Ngoài giờ <mã>: buổi làm theo đợt đã được GV xác nhận (tự duyệt). Đăng ký thí nghiệm ngoài giờ: nhóm chọn phòng bất kỳ, GV dạy thực hành và GV quản lý phòng xác nhận. Nội dung khác: mượn phòng, thiết bị tại ' + esc(pql) + '.' }) +
+            (ngMode ? '<input type="radio" name="muc" value="ngoai_gio" checked hidden>' : chon('muc', 'Mục đích sử dụng', muc, { v: !gv && ds.length ? 'hs:' + ds[0].id : dotNG.length ? 'ng:' + dotNG[0].id : 'khac', req: 1,
+              h: gv ? '' : 'Đồ án / NCKH: chỉ mượn được phòng, thiết bị đã đăng ký trong hồ sơ QR7. Học thực hành: phòng của lớp học phần theo thời khóa biểu. Ngoài giờ <mã>: buổi làm theo đợt thí nghiệm ngoài giờ đã duyệt (tự duyệt; đăng ký đợt ở QR7). Nội dung khác: mượn phòng, thiết bị tại ' + esc(pql) + '.' })) +
             '<div id="o-muc"></div>' + nhap('ngay', 'Ngày sử dụng', { type: 'date', v: homNay(), req: 1 }) +
             '<div class="hai">' + nhap('gio_bd', 'Giờ bắt đầu', { type: 'time', v: gioNay(), req: 1 }) + nhap('gio_kt', 'Giờ trả', { type: 'time', v: gioNay(180), req: 1 }) + '</div>' +
             '<div id="o-tb"></div><div id="o-khung"></div><div id="o-dc-them">' + truong('Thiết bị, dụng cụ cần mượn thêm', '<div class="h">Tên, số lượng (bắt buộc), ghi chú – mỗi thứ một khung.</div><div id="dc-them"></div><button type="button" class="lnk" id="them-dc">+ Thêm thiết bị, dụng cụ</button>') + '</div>' +
@@ -741,7 +742,12 @@
     };
   }
 
-  // ---------------- QR7: hồ sơ đề tài ----------------
+  // ---------------- QR7: hồ sơ đề tài · đăng ký thí nghiệm ngoài giờ ----------------
+  // hai lựa chọn của QR7: hồ sơ đề tài (#/QR7) và đăng ký thí nghiệm ngoài giờ (#/QR7/ngoai-gio – form QR1, mục đích ngoai_gio)
+  const chuyenQR7 = (dang) => '<div class="nhom-don" style="margin:6px 0 10px">' +
+    '<a style="text-decoration:none" class="chip' + (dang === 'hs' ? ' on' : '') + '" href="#/QR7">🎓 Hồ sơ đề tài KLTN – NCKH</a>' +
+    '<a style="text-decoration:none" class="chip' + (dang === 'ng' ? ' on' : '') + '" href="#/QR7/ngoai-gio">🌙 Đăng ký thí nghiệm ngoài giờ</a></div>' +
+    (dang === 'ng' ? '<div class="card note">Nhóm sinh viên lớp thực hành đăng ký <b>một lần</b> cho cả đợt (tối đa 01 tháng). Đợt được duyệt khi GV dạy thực hành và GV quản lý phòng xác nhận trên web, hoặc ký đơn giấy nộp PTN. <b>Mỗi buổi đến làm:</b> thành viên quét <b>QR1</b> → chọn <b>🌙 Ngoài giờ &lt;mã&gt;</b>.</div>' : '');
   async function trangQR7(sua) {
     $('hb').classList.remove('hide'); nutLui(true);
     await danhMuc();
@@ -749,7 +755,7 @@
     const dsLoai = S.dm.loai_de_tai.map(l => [l.ma, l.ten]);
     // bộ môn – khoa: theo hồ sơ đang sửa, không thì đoán theo bộ môn của người đăng ký
     const bmChon = x.bo_mon ? (BM_KHOA.indexOf(x.bo_mon) >= 0 ? x.bo_mon : '~khac') : (BM_KHOA.find(b => p.bo_mon && b.indexOf(p.bo_mon) === 0) || '');
-    const h = '<h2>QR7 – ' + (sua ? 'Sửa hồ sơ ' + esc(sua.id) : 'Hồ sơ đề tài KLTN – NCKH') + '</h2>' + (sua ? '' : congDung('QR7')) +
+    const h = '<h2>QR7 – ' + (sua ? 'Sửa hồ sơ ' + esc(sua.id) : 'Hồ sơ đề tài KLTN – NCKH') + '</h2>' + (sua ? '' : chuyenQR7('hs')) +
       '<div class="card note">Điền một lần → hệ thống tạo sẵn đơn đúng mẫu Phụ lục (1A – 3) → tải về, in, ký, đề nghị GVHD ký → nộp bản giấy cho PTN. Cán bộ quét mã trên đơn để mở đúng hồ sơ.</div>' +
       '<form class="card" id="f" autocomplete="off"><div class="sec">Đề tài</div>' + (sua ? '<input type="hidden" name="loai" value="' + esc(x.loai) + '"><p><b>Loại:</b> ' + esc(x.ten_loai) + '</p>' : chon('loai', 'Loại đề tài', dsLoai, { v: x.loai, req: 1 })) +
       nhap('ten', 'Tên đề tài', { v: x.ten, req: 1, area: 1 }) + nhap('gvhd', 'Giảng viên hướng dẫn', { v: x.gvhd, req: 1 }) +
@@ -1254,6 +1260,7 @@
     setTimeout(noiQuanTrong, 500); // tin quan trọng chưa đọc: khung nổi sau khi trang hiện
     try {
       if (/^QR[1-8]$/.test(p[0])) {
+        if (p[0] === 'QR7' && p[1] === 'ngoai-gio') return await trangQR('QR1', '~NG');
         if (p[0] === 'QR7' && p[1]) { const r = await api('ck_cua_toi', { khoa: may().khoa }), x = r.ho_so.find(h => h.id === p[1]); return x && HS_SUA.indexOf(x.trang_thai) >= 0 ? trangQR7(x) : trangDonCuaToi(); }
         return await trangQR(p[0], p[1] ? decodeURIComponent(p[1]) : ''); // QR6/HL-F4: mã QR dán ở khu tủ hành lang → chọn sẵn khu
       }
