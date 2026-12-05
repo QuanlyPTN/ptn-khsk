@@ -419,7 +419,7 @@
         { // Mục đích sử dụng: đồ án / NCKH (hồ sơ QR7 có tên mình) → chỉ phòng, thiết bị đã đăng ký; nội dung khác → phòng quản lý (S.dm.phong_qr1); giảng viên chọn mọi phòng
           const pql = (S.dm.phong_qr1 || []).join(', ');
           const muc = (gv ? [] : ds).map(x => ['hs:' + x.id, '<b>Đồ án / NCKH ' + esc(x.id) + '</b> – ' + esc(x.ten)])
-            .concat(dotNG.map(x => ['ng:' + x.id, '<b>🌙 Ngoài giờ ' + esc(x.id) + '</b> – ' + esc(x.ten_mon) + ' <span class="note">(đến ' + esc(x.den.split('-').reverse().join('/')) + ')</span>']), [['th', 'Học thực hành'], ['khac', 'Nội dung khác']]);
+            .concat(dotNG.map(x => ['ng:' + x.id, '<b>🌙 Ngoài giờ ' + esc(x.id) + '</b> – ' + esc(x.ten_mon) + ' <span class="note">(từ ' + esc(x.tu.split('-').reverse().join('/')) + ')</span>']), [['th', 'Học thực hành'], ['khac', 'Nội dung khác']]);
           f = chon('noi_dung', 'Nội dung đăng ký', ['Mượn phòng', 'Mượn thiết bị – dụng cụ', 'Mượn phòng + thiết bị – dụng cụ'], { v: 'Mượn phòng', req: 1 }) +
             (ngMode ? '<input type="radio" name="muc" value="ngoai_gio" checked hidden>' : chon('muc', 'Mục đích sử dụng', muc, { v: !gv && ds.length ? 'hs:' + ds[0].id : dotNG.length ? 'ng:' + dotNG[0].id : 'khac', req: 1,
               h: gv ? '' : 'Đồ án / NCKH: chỉ mượn được phòng, thiết bị đã đăng ký trong hồ sơ QR7. Học thực hành: phòng của lớp học phần theo thời khóa biểu. Ngoài giờ <mã>: buổi làm theo đợt thí nghiệm ngoài giờ đã duyệt (tự duyệt; đăng ký đợt ở QR7). Nội dung khác: mượn phòng, thiết bị tại ' + esc(pql) + '.' })) +
@@ -544,7 +544,7 @@
       if (y) { // buổi làm theo đợt ngoài giờ đã duyệt: tự điền, chỉ chọn ngày – giờ – thiết bị
         const ps = String(y.phong || '').split(/\s*,\s*/).filter(Boolean), vn = (x) => x.split('-').reverse().join('/');
         box.innerHTML = '<div class="pre">🌙 Đợt ngoài giờ <b>' + esc(y.id) + '</b> – ' + esc(y.ten_mon) + ' – ' + esc(y.lop_th) + '<br>Nội dung: ' + esc(y.noi_dung) + '<br>Trưởng nhóm: ' + esc(y.truong_nhom) + ' · ' + y.so_tv + ' thành viên' + (y.gvhd ? ' · GV dạy TH: ' + esc(y.gvhd) : '') +
-          '<br>Hiệu lực: <b>' + vn(y.tu) + ' → ' + vn(y.den) + '</b> · phòng đã đăng ký: <b>' + esc(ps.join(', ')) + '</b><br><span class="note">GV đã xác nhận cả đợt – buổi này gửi xong là được duyệt, không cần GV xác nhận lại. Chọn "Ngày sử dụng" trong thời hạn đợt.</span></div>' +
+          '<br>Hiệu lực: <b>từ ' + vn(y.tu) + ' đến khi PTN kết thúc đợt</b> · phòng đã đăng ký: <b>' + esc(ps.join(', ')) + '</b><br><span class="note">GV đã xác nhận cả đợt – buổi này gửi xong là được duyệt, không cần GV xác nhận lại. Chọn "Ngày sử dụng" từ ngày bắt đầu đợt trở đi.</span></div>' +
           oPhong(ps) + nhap('muc_dich', 'Nội dung buổi này (không bắt buộc)', { v: nd, ph: 'VD: đo mẫu lặp lại lần 2' });
         dienGV(y.gvhd);
       } else if (m === 'ngoai_gio') { // thí nghiệm ngoài giờ: lớp học phần + nhóm + phòng bất kỳ (phòng của lớp, dùng chung, phòng khác ngoài lịch học) + đến ngày
@@ -557,7 +557,7 @@
           truong('Thành viên nhóm (ngoài bạn)', '<div class="h">Bạn là trưởng nhóm. Họ tên, MSSV (bắt buộc), điện thoại – mỗi bạn một dòng.</div><div id="tv-ng">' + tv.map(dongTVNG).join('') + '</div><button type="button" class="lnk" id="them-tv-ng">+ Thêm thành viên</button>') +
           (l ? (ps.length ? '' : '<div class="warn">Phòng của lớp trong thời khóa biểu chưa có trong danh mục – chọn phòng dùng chung hoặc phòng khác.</div>') + oPhong(ps) +
             (khac.length ? '<details class="ngoai-ds"><summary>Phòng khác – ngoài lịch học (' + khac.length + ' phòng)</summary>' + chon('phong', 'Phòng khác', khac.map(p => [p, tenP(p)]), { nhieu: 1, v: [] }) + '</details>' : '') + '<div id="o-lich"></div>' : '') +
-          '<div class="hai">' + nhap('ngay', 'Từ ngày', { type: 'date', v: tu, req: 1 }) + nhap('den_ngay_ng', 'Đến ngày', { type: 'date', v: den || tu, req: 1 }) + '</div><div class="note" style="margin:-4px 0 8px">Thời gian của đợt, tối đa 01 tháng. Giờ vào – ra chọn khi quét <b>QR1</b> mỗi buổi đến làm.</div>';
+          '<div class="hai">' + nhap('ngay', 'Từ ngày', { type: 'date', v: tu, req: 1 }) + nhap('den_ngay_ng', 'Dự kiến kết thúc (không bắt buộc)', { type: 'date', v: den }) + '</div><div class="note" style="margin:-4px 0 8px">Đợt còn hiệu lực đến khi PTN xác nhận kết thúc. Giờ vào – ra chọn khi quét <b>QR1</b> mỗi buổi đến làm.</div>';
         dienGV(l && l.gv);
         $('them-tv-ng').onclick = () => $('tv-ng').insertAdjacentHTML('beforeend', dongTVNG({}));
         $('tv-ng').onclick = (e) => { const b = e.target.closest('[data-xoa-tv]'); if (b) b.closest('.tv-ng').remove(); };
@@ -748,7 +748,7 @@
   const chuyenQR7 = (dang) => '<div class="nhom-don" style="margin:6px 0 10px">' +
     '<a style="text-decoration:none" class="chip' + (dang === 'hs' ? ' on' : '') + '" href="#/QR7">🎓 Hồ sơ đề tài KLTN – NCKH</a>' +
     '<a style="text-decoration:none" class="chip' + (dang === 'ng' ? ' on' : '') + '" href="#/QR7/ngoai-gio">🌙 Đăng ký thí nghiệm ngoài giờ</a></div>' +
-    (dang === 'ng' ? '<div class="card note">Nhóm sinh viên lớp thực hành đăng ký <b>một lần</b> cho cả đợt (tối đa 01 tháng). Đợt được duyệt khi GV dạy thực hành và GV quản lý phòng xác nhận trên web, hoặc ký đơn giấy nộp PTN. <b>Mỗi buổi đến làm:</b> thành viên quét <b>QR1</b> → chọn <b>🌙 Ngoài giờ &lt;mã&gt;</b>.</div>' : '');
+    (dang === 'ng' ? '<div class="card note">Nhóm sinh viên lớp thực hành đăng ký <b>một lần</b> cho cả đợt (còn hiệu lực đến khi PTN xác nhận kết thúc). Đợt được duyệt khi GV dạy thực hành và GV quản lý phòng xác nhận trên web, hoặc ký đơn giấy nộp PTN. <b>Mỗi buổi đến làm:</b> thành viên quét <b>QR1</b> → chọn <b>🌙 Ngoài giờ &lt;mã&gt;</b>.</div>' : '');
   async function trangQR7(sua) {
     $('hb').classList.remove('hide'); nutLui(true);
     await danhMuc();
@@ -1024,7 +1024,7 @@
     const dsQR = r.don.filter(d => !/^GV-/.test(d.qr)), dsGV = r.don.filter(d => /^GV-/.test(d.qr));
     const the = (d) => '<div class="card"><div class="dong-don"><span><span class="q">' + d.qr + '</span> <b>' + esc(d.id) + '</b></span>' + tagTT(d.trang_thai, d.qua_han) + '</div>' +
       '<div>' + esc(d.ten_qr) + '</div><div class="note">' + esc(chiTiet(d)) + '</div><div class="note">Gửi ' + ngayVN(d.tg) + (d.nguoi_xu_ly ? ' · xử lý: ' + esc(d.nguoi_xu_ly) : '') + '</div>' +
-      (d.ly_do ? '<div class="err">Lý do: ' + esc(d.ly_do) + '</div>' : '') + (d.nd.muc === 'ngoai_gio' ? dongXN(d) + (['Chờ duyệt', 'Từ chối'].indexOf(d.trang_thai) < 0 && String(d.den_ngay).slice(0, 10) >= ngayTruoc(0) ? '<div class="pre">🌙 Đợt còn hiệu lực đến ' + ngayVN(String(d.den_ngay).slice(0, 10)) + '. Mỗi buổi đến làm: thành viên trong nhóm quét QR1 → chọn <b>Ngoài giờ ' + esc(d.id) + '</b> → chọn ngày, giờ, thiết bị → gửi (tự duyệt).</div>' : '') : '') +
+      (d.ly_do ? '<div class="err">Lý do: ' + esc(d.ly_do) + '</div>' : '') + (d.nd.muc === 'ngoai_gio' ? dongXN(d) + (['Chờ duyệt', 'Từ chối', 'Đã trả – hoàn tất'].indexOf(d.trang_thai) < 0 ? '<div class="pre">🌙 Đợt đang hiệu lực (đến khi PTN xác nhận kết thúc). Mỗi buổi đến làm: thành viên trong nhóm quét QR1 → chọn <b>Ngoài giờ ' + esc(d.id) + '</b> → chọn ngày, giờ, thiết bị → gửi (tự duyệt).</div>' : '') : '') +
       (d.qr === 'QR5' && d.trang_thai === 'Đang dùng' ? '<button class="btn g" data-kt="' + esc(d.id) + '" style="margin-top:8px">Kết thúc sử dụng</button>' : '') +
       (window.PTN_DON_QR && window.PTN_DON_QR.coMau(d.qr) && d.trang_thai !== 'Từ chối' ? '<div class="dong-don"><span>📄 ' + esc(window.PTN_DON_QR.tenDon(d)) + '</span><span><button type="button" class="nho" data-in-don="' + esc(d.id) + '">Xem – in</button><button type="button" class="nho o" data-word-don="' + esc(d.id) + '">Word</button></span></div>' : '') + '</div>';
     // thí nghiệm ngoài giờ: dòng xác nhận của từng GV; GV có tên xác nhận → mục "Xác nhận ngoài giờ"
@@ -1035,7 +1035,7 @@
     const theXN = (d) => '<div class="card"><div class="dong-don"><span><span class="q">NG</span> <b>' + esc(d.id) + '</b></span>' + tagTT(d.trang_thai) + '</div>' +
       '<div><b>' + esc(d.ho_ten) + '</b> – ' + esc(d.ma_so) + (d.lop ? ' · ' + esc(d.lop) : '') + (d.sdt ? ' · ' + esc(d.sdt) : '') + '</div>' +
       '<div class="note">' + esc((d.nd.ten_mon || '') + ' – ' + (d.nd.lop_th || '') + ' (LHP ' + d.lop_hp + ')') + '</div>' +
-      '<div>Nội dung: ' + esc(d.nd.noi_dung_tn || d.nd.muc_dich || '') + '</div><div class="note">Phòng <b>' + esc(d.phong) + '</b> · ' + esc(ngayVN(String(d.tu_ngay).slice(0, 10)) + ' → ' + ngayVN(String(d.den_ngay).slice(0, 10))) + '</div>' +
+      '<div>Nội dung: ' + esc(d.nd.noi_dung_tn || d.nd.muc_dich || '') + '</div><div class="note">Phòng <b>' + esc(d.phong) + '</b> · ' + esc('từ ' + ngayVN(String(d.tu_ngay).slice(0, 10)) + (d.den_ngay ? ' (dự kiến đến ' + ngayVN(String(d.den_ngay).slice(0, 10)) + ')' : '')) + '</div>' +
       '<div class="note">Nhóm: ' + esc(d.nd.nhom_txt || '') + '</div>' + (d.ten_tb.length ? '<div class="note">Thiết bị: ' + esc(d.ten_tb.join('; ')) + '</div>' : '') + dongXN(d) +
       (d.ly_do ? '<div class="err">' + esc(d.ly_do) + '</div>' : '') +
       (choXN(d) ? '<textarea data-xn-yk="' + esc(d.id) + '" placeholder="Ý kiến (bắt buộc khi không đồng ý)" style="width:100%;margin-top:6px"></textarea><div class="dong-don" style="gap:8px;justify-content:flex-start"><button type="button" class="btn g" data-xn-ok="' + esc(d.id) + '">✓ Đồng ý</button><button type="button" class="btn o" data-xn-no="' + esc(d.id) + '">Không đồng ý</button></div>' : '') +

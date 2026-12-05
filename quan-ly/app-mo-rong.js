@@ -186,6 +186,7 @@
       d.nd.dong.map((x, i) => '<tr><td>' + esc(x.ten) + (x.dong ? '' : ' <span class="tag t-warn">ngoài biên bản</span>') + '</td><td>' + esc(x.dvt) + '</td><td class="num">' + fmt(x.sl) + '</td>' + (choGiao ? '<td><input type="number" step="any" min="0" data-i="' + i + '" value="' + esc(x.sl) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>';
     if (choGiao && d.qr === 'QR3' && !d.bb) h += '<div id="chon-bb"></div>';
     h += '<h2 style="margin-top:12px">Xử lý</h2><div id="xl">';
+    if (d.qr === 'QR1' && d.nd.muc === 'ngoai_gio' && ['Đã duyệt', 'Đang mượn', 'Đang dùng'].indexOf(tt) >= 0) h += '<div class="btns"><button class="btn red o" data-hd="ket_thuc_ng">🌙 Kết thúc đợt ngoài giờ</button></div><p class="note">Đợt đang hiệu lực: thành viên nhóm đăng ký từng buổi bằng QR1. Kết thúc đợt thì nhóm không đăng ký buổi mới được nữa.</p>';
     if (choGiao) h += '<div class="btns">' + (tt === 'Chờ duyệt' && !coBang ? '<button class="btn o" data-hd="duyet">Duyệt</button>' : '') + (tt === 'Chờ duyệt' && coBang ? '<button class="btn o" data-hd="duyet">Duyệt (chưa cấp)</button>' : '') +
       '<button class="btn" data-hd="giao">' + ({ QR3: 'Ghi đã cấp → cộng vào biên bản', QR4: 'Giao chìa khóa', QR6: 'Giao chìa tủ', QR8: 'Ghi đã giao → biên bản dụng cụ' }[d.qr] || 'Đã giao') + '</button></div>' +
       '<div class="form-grid" style="margin-top:8px">' + o('ly_do', 'Lý do từ chối', { full: 1 }) + '</div><button class="btn red sm" data-hd="tu_choi">Từ chối</button>';
@@ -214,6 +215,7 @@
       const hd = b.dataset.hd, x = { id, hd };
       if (hd === 'tu_choi') { x.ly_do = body.querySelector('[name=ly_do]').value.trim(); if (!x.ly_do) return toast('Nhập lý do từ chối', true); }
       if (hd === 'ghi_chu') { x.ghi_chu = $('gc').value.trim(); if (!x.ghi_chu) return toast('Nhập ghi chú', true); }
+      if (hd === 'ket_thuc_ng' && !confirm('Kết thúc đợt thí nghiệm ngoài giờ ' + id + '?\nNhóm sinh viên sẽ không đăng ký buổi mới bằng QR1 được nữa.')) return;
       if (hd === 'tra') { const t2 = body.querySelector('[name=tinh_trang]'); x.tinh_trang = t2 ? t2.value : ''; x.ghi_chu = body.querySelector('[name=ghi_chu_tra]').value.trim(); }
       if (hd === 'giao' && coBang) { x.dong = [...body.querySelectorAll('[data-i]')].map(i => ({ i: +i.dataset.i, sl: +i.value || 0 })); const bb = body.querySelector('[name=bb]'); if (bb) x.bb = bb.value; }
       await chay(e.target, () => api('don_xu_ly', x)); toast('Đã ghi: ' + b.textContent); dongHop(); dieuHuong();
