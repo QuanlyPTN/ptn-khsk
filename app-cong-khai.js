@@ -525,6 +525,12 @@
     // QR1 – khung dưới "Mục đích sử dụng": đồ án → thông tin hồ sơ, phòng đã đăng ký; nội dung khác → ô nội dung + phòng quản lý
     // ô giảng viên: tự điền theo hồ sơ / lớp; chỉ thay khi ô trống hoặc còn giá trị đã tự điền (không đè chữ người dùng gõ)
     const dienGV = (ten) => { const g = form.querySelector('[name=gvhd]'); if (!g || !ten) return; if (!g.value || g.value === g.dataset.tuDien) { g.value = ten; g.dataset.tuDien = ten; } };
+    // gửi xong đơn ngoài giờ: nói đúng GV nào nhận đơn trên web, GV nào chưa có tài khoản (in đơn, lấy chữ ký trực tiếp)
+    const tbXNGui = (xn) => { const vai = (x) => (x.vai === 'th' ? 'GV dạy thực hành' : 'GV quản lý phòng ' + esc(x.phong)) + (x.ten ? ' <b>' + esc(x.ten) + '</b>' : '');
+      const co = xn.filter(x => x.web), chua = xn.filter(x => !x.web);
+      return (co.length ? 'Đơn đã gửi tới ' + co.map(vai).join(', ') + ' để xác nhận trực tuyến. ' : '') +
+        chua.map(x => '<br>⚠ ' + (x.vai === 'th' && !x.ten ? 'Lớp chưa có tên GV dạy thực hành trong thời khóa biểu' : vai(x) + ' chưa có tài khoản trên web') + ' – <b>in đơn và lấy chữ ký trực tiếp</b>.').join('') +
+        (chua.length ? '<br>' + (co.length ? 'Đủ chữ ký / xác nhận thì nộp đơn cho PTN duyệt.' : 'Lấy đủ chữ ký rồi nộp đơn cho PTN duyệt.') : '<br>Tất cả GV đồng ý là đơn được duyệt, không cần in.') + ' Theo dõi ở <b>Đơn của tôi</b>.'; };
     // thành viên nhóm (thí nghiệm ngoài giờ): ô không có name → không lẫn vào giaTri(); đọc riêng bằng docTV()
     const dongTVNG = (m) => '<div class="tv-ng" style="display:flex;gap:6px;margin-bottom:6px"><input data-k="ho_ten" placeholder="Họ tên" value="' + esc(m.ho_ten || '') + '" style="flex:2"><input data-k="ma_so" placeholder="MSSV" inputmode="numeric" value="' + esc(m.ma_so || '') + '" style="flex:1"><input data-k="sdt" placeholder="Điện thoại" inputmode="tel" value="' + esc(m.sdt || '') + '" style="flex:1"><button type="button" class="lnk" data-xoa-tv title="Bỏ dòng">✕</button></div>';
     const docTV = () => [...form.querySelectorAll('#tv-ng .tv-ng')].map(r => { const o = {}; r.querySelectorAll('[data-k]').forEach(i => { o[i.dataset.k] = i.value.trim(); }); return o; }).filter(m => m.ho_ten || m.ma_so);
@@ -704,7 +710,7 @@
         if (qr === 'QR6') S.dm = null; // tủ vừa đăng ký không còn trống: lần mở form sau nạp lại danh mục tủ
         const ng1 = qr === 'QR1' && d.muc === 'ngoai_gio';
         M('<div class="card msg"><div class="ok">✓</div><h2>Đã gửi ' + (ng1 ? 'đơn đăng ký thí nghiệm ngoài giờ' : qr) + '</h2><p>Mã đơn <b>' + esc(r.id) + '</b> · ' + tagTT(r.trang_thai) + '</p><p class="note">' +
-          (ng1 ? 'Đơn đã gửi tới GV dạy thực hành và GV quản lý phòng để xác nhận trực tuyến. Hai GV đồng ý là đơn được duyệt. Nếu GV chưa dùng web: <b>in đơn, lấy chữ ký hai GV, nộp PTN</b>. Theo dõi ở <b>Đơn của tôi</b>.</p>' +
+          (ng1 ? tbXNGui(r.xn || []) + '</p>' +
             '<div class="dong-don" style="justify-content:center;gap:8px"><button type="button" class="nho" id="in-ngay">Xem – in đơn</button><button type="button" class="nho o" id="word-ngay">Word</button></div><p class="note">' : '') +
           (ng1 ? '' : qr === 'QR5' ? 'Bắt đầu tính giờ sử dụng từ ' + esc(r.tg.slice(11)) + '. Dùng xong, vào <b>Đơn của tôi</b> bấm <b>Kết thúc sử dụng</b>.' : 'Cán bộ PTN sẽ xử lý; theo dõi trạng thái ở <b>Đơn của tôi</b>. Mang theo thẻ SV / CCCD khi nhận đồ.') + '</p>' +
           '<a class="btn" href="#/don-cua-toi">Đơn của tôi</a><a class="btn o" href="#/">Về trang chủ</a></div>');
