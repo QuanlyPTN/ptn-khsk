@@ -209,6 +209,8 @@
   }
   // ---------- xuất Excel ----------
   const COT = ['STT', 'MÃ TÀI SẢN', 'MÃ CŨ', 'MÃ KT', 'TÊN TÀI SẢN', 'MÃ VỊ TRÍ', 'MÃ PHÒNG', 'TÊN PHÒNG', 'NGÀY ĐƯA VÀO SỬ DỤNG', 'NGUYÊN GIÁ', 'GHI CHÚ'];
+  // mã vị trí theo sổ Trường suy từ mã phòng (dòng sổ chưa ghi mã vị trí): F4.02 → 1F04.02, D10.01 → 1D10.01, F7.07A → 1F07.07A, F8 → 1F08
+  const viTriTu = (p) => { const m = /^([A-Z]+)(\d+)(\..+)?$/.exec(String(p || '').toUpperCase()); return m ? '1' + m[1] + m[2].padStart(2, '0') + (m[3] || '') : ''; };
   const tenPhong = (p) => { try { return p ? Q.phongTen(p) || '' : ''; } catch (e) { return ''; } };
   const dauSo = (tieu, phu, n) => [{ o: [{ v: 'TRƯỜNG ĐẠI HỌC CÔNG NGHIỆP TP. HỒ CHÍ MINH', cs: n, b: 1, co: 10 }] }, { o: [{ v: String(D.don_vi || '').toUpperCase(), cs: n, co: 10 }] }, { o: [{ v: '', cs: n }] },
     { cao: 24, o: [{ v: tieu, cs: n, can: 'c', b: 1, co: 15 }] }, { o: [{ v: phu, cs: n, can: 'c', b: 1, co: 11 }] }, { o: [{ v: '', cs: n }] }];
@@ -216,7 +218,7 @@
   const ngayO = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? ngayVN(s) : (s || '');
   async function xuat(ds) {
     const hang = dauSo('SỔ TÀI SẢN CỐ ĐỊNH', 'NĂM ' + D.nam, COT.length).concat([tieuDe(COT)]);
-    ds.forEach((x, i) => hang.push({ o: [{ v: i + 1, can: 'c' }, { v: x.ma }, { v: x.ma_cu }, { v: x.ma_kt }, { v: x.ten }, { v: x.vi_tri, can: 'c' }, { v: x.phong, can: 'c' }, { v: tenPhong(x.phong) }, { v: ngayO(x.ngay_sd), can: 'c' }, { v: +x.nguyen_gia || '', can: 'r' }, { v: x.ghi_chu }]
+    ds.forEach((x, i) => hang.push({ o: [{ v: i + 1, can: 'c' }, { v: x.ma }, { v: x.ma_cu }, { v: x.ma_kt }, { v: x.ten }, { v: x.vi_tri || viTriTu(x.phong), can: 'c' }, { v: x.phong, can: 'c' }, { v: tenPhong(x.phong) }, { v: ngayO(x.ngay_sd), can: 'c' }, { v: +x.nguyen_gia || '', can: 'r' }, { v: x.ghi_chu }]
       .map(c => Object.assign(c, { vien: 1, co: 10 })) }));
     hang.push({ o: [{ v: 'Cộng: ' + ds.length + ' tài sản', cs: COT.length, b: 1, vien: 1, co: 10 }] });
     await window.PTN_IN.taiExcel({ ten: 'SO TAI SAN ' + D.nam, trang: [{ ten: 'TSCD ' + D.nam, huong: 'ngang', cot: [6, 14, 14, 12, 40, 11, 10, 26, 12, 14, 26], hang, lapLai: [7, 7] }] });
