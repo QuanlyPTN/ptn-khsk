@@ -208,17 +208,18 @@
     });
   }
   // ---------- xuất Excel ----------
-  const COT = ['STT', 'MÃ TÀI SẢN', 'MÃ CŨ', 'MÃ KT', 'TÊN TÀI SẢN', 'MÃ VỊ TRÍ', 'MÃ PHÒNG', 'NGÀY ĐƯA VÀO SỬ DỤNG', 'NGUYÊN GIÁ', 'GHI CHÚ'];
+  const COT = ['STT', 'MÃ TÀI SẢN', 'MÃ CŨ', 'MÃ KT', 'TÊN TÀI SẢN', 'MÃ VỊ TRÍ', 'MÃ PHÒNG', 'TÊN PHÒNG', 'NGÀY ĐƯA VÀO SỬ DỤNG', 'NGUYÊN GIÁ', 'GHI CHÚ'];
+  const tenPhong = (p) => { try { return p ? Q.phongTen(p) || '' : ''; } catch (e) { return ''; } };
   const dauSo = (tieu, phu, n) => [{ o: [{ v: 'TRƯỜNG ĐẠI HỌC CÔNG NGHIỆP TP. HỒ CHÍ MINH', cs: n, b: 1, co: 10 }] }, { o: [{ v: String(D.don_vi || '').toUpperCase(), cs: n, co: 10 }] }, { o: [{ v: '', cs: n }] },
     { cao: 24, o: [{ v: tieu, cs: n, can: 'c', b: 1, co: 15 }] }, { o: [{ v: phu, cs: n, can: 'c', b: 1, co: 11 }] }, { o: [{ v: '', cs: n }] }];
   const tieuDe = (cot) => ({ cao: 30, o: cot.map(c => ({ v: c, b: 1, can: 'c', vien: 1, nen: '#D9E2F3', co: 10 })) });
   const ngayO = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? ngayVN(s) : (s || '');
   async function xuat(ds) {
     const hang = dauSo('SỔ TÀI SẢN CỐ ĐỊNH', 'NĂM ' + D.nam, COT.length).concat([tieuDe(COT)]);
-    ds.forEach((x, i) => hang.push({ o: [{ v: i + 1, can: 'c' }, { v: x.ma }, { v: x.ma_cu }, { v: x.ma_kt }, { v: x.ten }, { v: x.vi_tri, can: 'c' }, { v: x.phong, can: 'c' }, { v: ngayO(x.ngay_sd), can: 'c' }, { v: +x.nguyen_gia || '', can: 'r' }, { v: x.ghi_chu }]
+    ds.forEach((x, i) => hang.push({ o: [{ v: i + 1, can: 'c' }, { v: x.ma }, { v: x.ma_cu }, { v: x.ma_kt }, { v: x.ten }, { v: x.vi_tri, can: 'c' }, { v: x.phong, can: 'c' }, { v: tenPhong(x.phong) }, { v: ngayO(x.ngay_sd), can: 'c' }, { v: +x.nguyen_gia || '', can: 'r' }, { v: x.ghi_chu }]
       .map(c => Object.assign(c, { vien: 1, co: 10 })) }));
     hang.push({ o: [{ v: 'Cộng: ' + ds.length + ' tài sản', cs: COT.length, b: 1, vien: 1, co: 10 }] });
-    await window.PTN_IN.taiExcel({ ten: 'SO TAI SAN ' + D.nam, trang: [{ ten: 'TSCD ' + D.nam, huong: 'ngang', cot: [6, 14, 14, 12, 42, 11, 10, 12, 14, 30], hang, lapLai: [7, 7] }] });
+    await window.PTN_IN.taiExcel({ ten: 'SO TAI SAN ' + D.nam, trang: [{ ten: 'TSCD ' + D.nam, huong: 'ngang', cot: [6, 14, 14, 12, 40, 11, 10, 26, 12, 14, 26], hang, lapLai: [7, 7] }] });
     toast('Đã tạo sổ tài sản năm ' + D.nam + ': ' + ds.length + ' dòng');
   }
   async function xuatSoSanh(k) {
