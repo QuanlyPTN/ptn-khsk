@@ -51,7 +51,7 @@
       $('k-them').onclick = () => hopSua(null);
       $('x-file').onchange = (e) => { const f = e.target.files[0]; if (f) hopNhap(f); };
       $('k-chep').onclick = () => hopLienKet(); $('k-ch').onclick = hopCauHinh;
-      $('k-chuyen').onclick = () => { const ids = dangChon(), den = prompt('Chuyển ' + ids.length + ' dòng đã chọn (phần còn phải mua) sang kế hoạch năm:', String(+D.nam + 1)); if (!den) return;
+      $('k-chuyen').onclick = () => { const ids = dangChon(), den = prompt('Chuyển ' + ids.length + ' dòng đã chọn (phần còn phải mua, hoặc chép để mua thêm) sang kế hoạch năm:', String(+D.nam + 1)); if (!den) return;
         if (!/^20\d\d$/.test(den.trim()) || den.trim() === D.nam) return toast('Năm không hợp lệ', true); hopLienKet(D.nam, ids, den.trim()); };
       $('k-chon').querySelectorAll('[data-tt]').forEach(b => { b.onclick = (e) => chay(e.target, async () => { const r = await api('khn_tt', { ids: dangChon(), trang_thai: b.dataset.tt }); toast('Đã chuyển ' + r.n + ' dòng sang "' + b.dataset.tt + '"'); await taiLai(); }); });
       $('k-xoa').onclick = (e) => { const ids = dangChon(); if (!confirm('Xóa ' + ids.length + ' dòng đã chọn (kèm dòng con)?')) return; chay(e.target, async () => { const r = await api('khn_xoa', { ids }); toast('Đã xóa ' + r.n + ' dòng'); await taiLai(); }); };
@@ -251,6 +251,7 @@
       '<p class="note">Số chuyển = kế hoạch năm ' + esc(tu) + ' − đã mua − P.KHĐT đã duyệt. <b>Thêm</b>: dòng còn phải mua chưa có ở năm ' + esc(den) + ' · <b>Đổi số lượng</b>: năm ' + esc(tu) + ' mua / duyệt thêm · <b>Cắt</b>: năm ' + esc(tu) + ' đã mua / duyệt đủ, ngừng mua hoặc không duyệt. ' +
       'Xây dựng: hạng mục năm ' + esc(tu) + ' đánh dấu "Đã thực hiện / P.KHĐT đã duyệt" → cắt. Dòng thêm tay ở năm ' + esc(den) + ' (không liên kết) và dòng năm ' + esc(den) + ' đã ghi nhận mua giữ nguyên. Dòng ⚠ đã sửa tay ở năm ' + esc(den) + ' không chọn sẵn.</p>' +
       (r.khoa ? '<p class="note" style="color:#B42318"><b>🔒 Năm ' + esc(den) + ' đã khóa</b> – mở khóa trước khi áp dụng.</p>' : '') +
+      (chi && tu === D.nam ? hopChepThem(chi, den) : '') +
       (!r.ds.length ? '<div class="card empty">Không có thay đổi nào – năm ' + esc(den) + ' đã khớp với phần còn phải mua của năm ' + esc(tu) + '.</div><div class="modal-foot"><button type="button" class="btn o" data-dong>Đóng</button></div>' :
         '<p class="note">' + dem().map(x => NHAN[x[0]][0] + ' <b>' + x[1] + '</b>').join(' · ') + ' <button type="button" class="btn o sm" id="k-lk-het">Chọn hết</button><button type="button" class="btn o sm" id="k-lk-bo">Bỏ hết</button></p>' +
         '<div class="tbl-wrap" style="max-height:52vh"><table><thead><tr><th></th><th>Thay đổi</th><th>Mục</th><th>Thiết bị</th><th class="num">Năm ' + esc(den) + '</th><th>Năm ' + esc(tu) + '</th></tr></thead><tbody>' +
@@ -259,6 +260,7 @@
           '<td class="note">kế hoạch ' + fmt(x.sl_goc) + ' · ' + esc(x.tt_goc) + (x.ly_do ? ' · ' + esc(x.ly_do) : '') + '</td></tr>').join('') + '</tbody></table></div>' +
         '<div class="modal-foot"><button type="button" class="btn o" data-dong>Hủy</button><button type="button" class="btn" id="k-lk-ap">Áp dụng</button></div>'), (m) => {
       const s = m.querySelector('#k-lk-tu'); if (s) s.onchange = () => { dongHop(); hopLienKet(s.value, null, den); };
+      ganChepThem(m, tu, den);
       const hop = () => [...m.querySelectorAll('[data-lk]')], nut = m.querySelector('#k-lk-ap'), dem2 = () => { if (nut) nut.textContent = 'Áp dụng ' + hop().filter(x => x.checked).length + ' thay đổi'; };
       if (!nut) return; dem2(); hop().forEach(x => { x.onchange = dem2; });
       m.querySelector('#k-lk-het').onclick = () => { hop().forEach(x => { x.checked = true; }); dem2(); };
@@ -267,6 +269,28 @@
         chay(e.target, async () => { const k = await api('khn_lk', { tu, den, chi, ap }); toast('Năm ' + den + ': thêm ' + k.them + ', đổi ' + k.doi + ', cắt ' + k.cat + ' dòng' + (k.xd_them || k.xd_cat ? '; xây dựng: thêm ' + k.xd_them + ', cắt ' + k.xd_cat + ' hạng mục' : '')); dongHop();
           if (den === D.nam) await taiLai(); else location.hash = '#/ke-hoach-nam/' + den; }); };
     });
+  }
+  // chép sang năm khác để mua thêm (kể cả dòng đã mua đủ): dòng đã chọn + dòng con của dòng cha đã chọn; số lượng mua thêm sửa từng dòng (mặc định = kế hoạch)
+  function hopChepThem(chi, den) {
+    const l = D.dong.filter(d => chi.indexOf(d.id) >= 0 || chi.indexOf(d.cha) >= 0), tt = {};
+    let stt = 0, mc = ''; D.dong.forEach(d => { if (d.muc !== mc) { mc = d.muc; stt = 0; } if (!d.cha) { stt++; tt[d.id] = d.muc + ' – ' + stt; } }); // TT theo mục như bảng
+    const so = (d) => d.cha ? tt[d.cha] + '.' + (D.dong.filter(x => x.cha === d.cha).indexOf(d) + 1) : tt[d.id];
+    return '<div class="card" style="margin:10px 0;border-color:#1E4FC2"><b>📋 Chép sang năm ' + esc(den) + ' để mua thêm</b> <span class="note">– dùng được cả khi dòng đã mua đủ, ngừng mua. Dòng chép là dòng mới ở năm ' + esc(den) +
+      ' (trạng thái "Chờ duyệt", không liên kết nên nút ⇄ không cắt / đổi); sửa số lượng cần mua thêm ở từng dòng.</span>' +
+      '<div class="tbl-wrap" style="max-height:34vh;margin-top:6px"><table><thead><tr><th></th><th>TT</th><th>Thiết bị</th><th>Năm ' + esc(D.nam) + '</th><th class="num">SL mua thêm</th></tr></thead><tbody>' +
+      l.map(d => { const vo = d.cha ? false : D.dong.some(x => x.cha === d.id) && !d.sl; // dòng cha chỉ là tiêu đề
+        return '<tr><td><input type="checkbox" data-ct="' + esc(d.id) + '" checked></td><td>' + so(d) + '</td><td' + (d.cha ? ' style="padding-left:20px"' : '') + '>' + esc(String(d.ten).split('\n')[0]) + '</td>' +
+          '<td class="note">kế hoạch ' + fmt(d.sl) + ' · ' + esc(d.trang_thai) + (d.sl_mua ? ' · đã mua ' + fmt(d.sl_mua) : '') + '</td><td class="num">' + (vo ? '<span class="note">thiết bị đồng bộ</span>' :
+          '<input type="number" data-ct-sl="' + esc(d.id) + '" value="' + (d.sl || 1) + '" min="0" step="any" style="width:80px"> ' + esc(d.dvt)) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><div class="btns" style="margin-top:8px"><button type="button" class="btn" id="k-ct-ap">📋 Chép ' + l.length + ' dòng sang năm ' + esc(den) + '</button></div></div>';
+  }
+  function ganChepThem(m, tu, den) {
+    const nut = m.querySelector('#k-ct-ap'); if (!nut) return;
+    const hop = () => [...m.querySelectorAll('[data-ct]')].filter(x => x.checked), dem = () => { nut.textContent = '📋 Chép ' + hop().length + ' dòng sang năm ' + den; };
+    m.querySelectorAll('[data-ct]').forEach(x => { x.onchange = dem; });
+    nut.onclick = (e) => { const ds = hop().map(x => { const i = m.querySelector('[data-ct-sl="' + x.dataset.ct + '"]'); return { id: x.dataset.ct, sl: i ? i.value : '' }; });
+      if (!ds.length) return toast('Chưa chọn dòng nào', true);
+      chay(e.target, async () => { const k = await api('khn_chep_them', { tu, den, ds }); toast('Đã chép ' + k.n + ' dòng sang kế hoạch năm ' + den + ' (Chờ duyệt)'); dongHop(); location.hash = '#/ke-hoach-nam/' + den; }); };
   }
   // ↑ Lên: chọn vị trí phía trên trong cùng mục, cùng cấp (dòng con: trong cùng thiết bị đồng bộ) → chuyển vào đó, các dòng từ vị trí ấy dời xuống
   function hopLen(d) {
