@@ -120,8 +120,8 @@
   }
   const dangChon = () => [...document.querySelectorAll('#k-ds [data-chon]:checked')].map(x => x.dataset.chon);
   const conCua = (id) => D.dong.filter(d => d.cha === id);
-  // kinh phí của dòng cha có dòng con = tổng dòng con (file mẫu: dòng cha không ghi số lượng, kinh phí)
-  const kp = (d) => d.cha ? d.kinh_phi : (conCua(d.id).length ? conCua(d.id).reduce((a, x) => a + x.kinh_phi, 0) : d.kinh_phi);
+  // kinh phí của dòng cha có dòng con = kinh phí riêng của dòng cha (máy chính, nếu file ghi số lượng – định mức) + tổng dòng con (phụ kiện)
+  const kp = (d) => d.cha ? d.kinh_phi : d.kinh_phi + conCua(d.id).reduce((a, x) => a + x.kinh_phi, 0);
   const tinhTong = (l) => l.filter(d => !d.cha).reduce((a, d) => a + kp(d), 0);
 
   function veTong() {
@@ -154,12 +154,12 @@
       let stt = 0, con = 0;
       lm.forEach(d => {
         if (d.cha) con++; else { stt++; con = 0; }
-        const ht = d.hien_trang || { co: 0, hong: 0 }, laCha = !d.cha && conCua(d.id).length;
+        const ht = d.hien_trang || { co: 0, hong: 0 }, bo = !d.cha && conCua(d.id).length, laCha = bo && !d.sl; // laCha: dòng cha chỉ là tiêu đề (không ghi số lượng riêng)
         h += '<tr' + (d.trang_thai === 'Không duyệt' ? ' style="opacity:.55"' : '') + '>' + (xl() ? '<td><input type="checkbox" data-chon="' + esc(d.id) + '"></td>' : '') +
           '<td>' + (d.cha ? stt + '.' + con : stt) + '</td><td class="k-ten"' + (d.cha ? ' style="padding-left:22px"' : '') + '><b>' + esc(d.ten) + '</b>' + (d.yckt ? '<div class="note" style="white-space:pre-line;max-height:5.6em;overflow:hidden" title="' + esc(d.yckt) + '">' + esc(d.yckt) + '</div>' : '') + '</td>' +
           // gộp cột cho vừa khung: SL + ĐVT + nhu cầu · kinh phí + định mức · đơn vị + lý do + thời điểm · trạng thái + hiện có + đề xuất GV
           '<td class="num" style="white-space:nowrap">' + (laCha ? esc(d.dvt) : fmt(d.sl) + ' ' + esc(d.dvt)) + '<div class="note">' + NC.filter(k => d[k]).map(k => esc(D.nhu_cau[k])).join(', ') + '</div>' + (!laCha && d.sl_mua ? '<div class="note" title="Đã mua / kế hoạch">mua ' + fmt(d.sl_mua) + '/' + fmt(d.sl) + '</div>' : '') + '</td>' +
-          '<td class="num" style="white-space:nowrap"><b>' + tien(kp(d)) + '</b>' + (laCha ? '' : '<div class="note" title="Định mức (nghìn đồng / đơn vị)">ĐM ' + tien(d.dinh_muc) + '</div>') + '</td>' +
+          '<td class="num" style="white-space:nowrap"><b>' + tien(kp(d)) + '</b>' + (laCha ? '' : '<div class="note" title="Định mức (nghìn đồng / đơn vị)">ĐM ' + tien(d.dinh_muc) + '</div>') + (bo && d.sl ? '<div class="note" title="Kinh phí riêng của dòng này + các dòng con">riêng ' + tien(d.kinh_phi) + ' + dòng con</div>' : '') + '</td>' +
           '<td class="k-ly-do"><div>' + esc(d.bo_mon) + '</div>' + (d.ly_do ? '<div class="note" title="' + esc(d.ly_do) + '">' + esc(d.ly_do) + '</div>' : '') + (d.thoi_diem ? '<div class="note">⏱ ' + esc(d.thoi_diem) + '</div>' : '') + '</td>' +
           '<td>' + tagTT(d.trang_thai) + (ht.co ? '<div class="note" title="Thiết bị cùng tên trong Tài sản">Hiện có ' + ht.co + ' cái' + (ht.hong ? ' · <b style="color:#B42318">' + ht.hong + ' hỏng</b>' : '') + '</div>' : '') + (d.ngung ? '<div class="note">' + esc(d.ngung) + '</div>' : '') + (d.khdt ? '<div class="note" style="color:#1E4FC2" title="' + esc(d.khdt.ghi_chu || '') + '">P.KHĐT duyệt ' + fmt(d.sl_khdt) + '/' + fmt(d.sl) + (d.khdt.ngay ? ' · ' + ngayVN(d.khdt.ngay) : '') + '</div>' : '') +
           (d.tu_nam ? '<div class="note" title="Liên kết với dòng năm ' + esc(d.tu_nam) + ' – cập nhật bằng nút ⇄">↳ từ năm ' + esc(d.tu_nam) + '</div>' : '') + (d.chuyen && d.chuyen.length ? '<div class="note">→ đã chuyển sang ' + d.chuyen.map(esc).join(', ') + '</div>' : '') + (d.tb_moi.length ? '<div class="note">Đã tạo ' + d.tb_moi.length + ' TB</div>' : '') + '</td>' +
@@ -392,13 +392,15 @@
         const o2 = ws[XLSX.utils.encode_cell({ r: i, c: 9 })]; if (MA[ma] && MA[ma][4] && o2 && !o2.f && so(o2.v) > 0) kp[ma] = so(o2.v);
         continue;
       }
-      const sTT = typeof r[0] === 'number' ? r[0] : (/^\d+(\.\d+)?$/.test(a) ? parseFloat(a) : NaN);
+      const aTT = a.replace(/\.+$/, ''), sTT = typeof r[0] === 'number' ? r[0] : (/^\d+(\.\d+)?$/.test(aTT) ? parseFloat(aTT) : NaN); // TT "17.1." (thừa dấu chấm) = 17.1
       if (isNaN(sTT) || !b || /^…+$/.test(b) || !cur) continue;
       const sl = { bo_sung: so(r[4]), thay_moi: so(r[5]), sua_chua: so(r[6]), nang_cap: so(r[7]) };
       if (/…$/.test(b) && !sl.bo_sung && !sl.thay_moi && !sl.sua_chua && !sl.nang_cap && !so(r[8])) continue; // dòng ví dụ của file mẫu
       if (!(sl.bo_sung || sl.thay_moi || sl.sua_chua || sl.nang_cap) && so(r[3])) sl.bo_sung = so(r[3]);
+      let dm = so(r[8]); // không ghi số lượng nhưng có kinh phí (VD "Vật tư dạy thực hành" – ĐVT sinh viên): số lượng = kinh phí / định mức (không có định mức: 1 × kinh phí)
+      if (!(sl.bo_sung || sl.thay_moi || sl.sua_chua || sl.nang_cap) && so(r[9]) > 0) { if (!dm) dm = so(r[9]); sl.bo_sung = Math.round(so(r[9]) / dm * 1000) / 1000; }
       const L = String(r[11] || '').split(/\n/), bm = L.filter(x => /^\s*đơn vị sử dụng\s*:/i.test(x)).map(x => x.replace(/^\s*đơn vị sử dụng\s*:\s*/i, '').trim()).join(', ');
-      dong.push(Object.assign({ muc: cur, la_con: !Number.isInteger(sTT) ? 1 : 0, ten: b, dvt: String(r[2]).trim(), dinh_muc: so(r[8]), yckt: String(r[10] || '').trim(),
+      dong.push(Object.assign({ muc: cur, la_con: !Number.isInteger(sTT) ? 1 : 0, ten: b, dvt: String(r[2]).trim(), dinh_muc: dm, yckt: String(r[10] || '').trim(),
         bo_mon: bm, ly_do: L.filter(x => !/^\s*đơn vị sử dụng\s*:/i.test(x)).join('\n').trim(), thoi_diem: String(r[12] || '').trim(), trang_thai: /đã mua/i.test(String(r[13] || '')) ? 'Đã mua' : 'Đã duyệt' }, sl));
     }
     return { ten, dong, kp, loi, xd: docXaydung(XLSX, wb) };
@@ -502,7 +504,8 @@
     let ds = lay.filter(d => !d.cha || coCha[d.cha]);
     // phần còn phải mua: chỉ dòng còn thiếu; dòng cha giữ lại khi còn dòng con
     const conLai = phamVi === 'con_lai', coCon = (d) => D.dong.some(x => x.cha === d.id);
-    if (conLai) { ds = ds.filter(d => coCon(d) || (['Đã duyệt', 'Mua một phần'].indexOf(d.trang_thai) >= 0 && d.con_xuat > 0)); ds = ds.filter(d => !coCon(d) || ds.some(x => x.cha === d.id)); }
+    const conMua = (d) => ['Đã duyệt', 'Mua một phần'].indexOf(d.trang_thai) >= 0 && d.con_xuat > 0;
+    if (conLai) { ds = ds.filter(d => coCon(d) || conMua(d)); ds = ds.filter(d => !coCon(d) || ds.some(x => x.cha === d.id) || (d.sl > 0 && conMua(d))); }
     let r = 9;
     const ghi = (m, v, h) => { const row = ws.getRow(r); for (let c = 1; c <= 14; c++) { const o2 = row.getCell(c); o2.style = sao(m.st[c]) || {}; o2.value = v[c] === undefined || v[c] === '' ? null : v[c]; } row.height = h || m.h; return r++; };
     const F = (f, kq2) => ({ formula: f, result: kq2 });
@@ -510,7 +513,7 @@
     const mucLa = (m, kieu) => {
       const l = ds.filter(d => d.muc === m[0]), rm = ghi(kieu, { 1: m[2], 2: m[3] }), dau = r; let stt = 0, con = 0, tong = 0;
       l.forEach(d => {
-        const laCha = !d.cha && ds.some(x => x.cha === d.id);
+        const laCha = !d.cha && ds.some(x => x.cha === d.id) && !(d.sl > 0 && (!conLai || conMua(d))); // dòng cha không có số lượng riêng (còn phải mua) → chỉ ghi tên
         if (d.cha) con++; else { stt++; con = 0; }
         const so1 = d.cha ? (con < 10 ? parseFloat(stt + '.' + con) : stt + '.' + con) : stt, ly = [d.ly_do, d.bo_mon && 'Đơn vị sử dụng: ' + d.bo_mon].filter(Boolean).join('\n');
         const v = { 1: so1, 2: d.ten, 3: d.dvt, 11: d.yckt, 12: ly, 13: tdN(d.thoi_diem, nam), 14: d.trang_thai === 'Đã mua' ? 'đã mua' : d.sl_mua ? 'đã mua ' + fmt(d.sl_mua) + '/' + fmt(d.sl) : '' }; // cột N (ngoài vùng in): theo dõi
