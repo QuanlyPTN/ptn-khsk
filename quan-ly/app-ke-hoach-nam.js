@@ -402,6 +402,7 @@
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
     const hd = rows.findIndex(r => String(r[0]).trim() === 'TT' && /danh muc/.test(boDau(r[1])));
     if (hd < 0) throw new Error('Không thấy dòng tiêu đề "TT – Danh mục" của file kế hoạch mua sắm (trang tính ' + ten + ')');
+    const cBM = rows[hd].findIndex((x, c) => c > 12 && /^(bm|bo mon|don vi) su dung/.test(boDau(x).trim())), cMua = cBM >= 0 ? cBM + 1 : 13; // file xuất từ web: cột N "BM sử dụng", cột O theo dõi đã mua
     const MA = {}; D.muc.forEach(m => { MA[m[0]] = m; });
     const leafDau = (ma) => (D.muc.find(m => m[4] && m[0].indexOf(ma + '.') === 0) || [])[0];
     let l0 = '', cur = '', loi = 0; const dong = [], kp = {};
@@ -423,9 +424,9 @@
       if (!(sl.bo_sung || sl.thay_moi || sl.sua_chua || sl.nang_cap) && so(r[3])) sl.bo_sung = so(r[3]);
       let dm = so(r[8]); // không ghi số lượng nhưng có kinh phí (VD "Vật tư dạy thực hành" – ĐVT sinh viên): số lượng = kinh phí / định mức (không có định mức: 1 × kinh phí)
       if (!(sl.bo_sung || sl.thay_moi || sl.sua_chua || sl.nang_cap) && so(r[9]) > 0) { if (!dm) dm = so(r[9]); sl.bo_sung = Math.round(so(r[9]) / dm * 1000) / 1000; }
-      const L = String(r[11] || '').split(/\n/), bm = L.filter(x => /^\s*đơn vị sử dụng\s*:/i.test(x)).map(x => x.replace(/^\s*đơn vị sử dụng\s*:\s*/i, '').trim()).join(', ');
+      const L = String(r[11] || '').split(/\n/), bm = L.filter(x => /^\s*đơn vị sử dụng\s*:/i.test(x)).map(x => x.replace(/^\s*đơn vị sử dụng\s*:\s*/i, '').trim()).join(', '), bmC = cBM >= 0 ? String(r[cBM] || '').trim() : '';
       dong.push(Object.assign({ muc: cur, la_con: !Number.isInteger(sTT) ? 1 : 0, ten: b, dvt: String(r[2]).trim(), dinh_muc: dm, yckt: String(r[10] || '').trim(),
-        bo_mon: bm, ly_do: L.filter(x => !/^\s*đơn vị sử dụng\s*:/i.test(x)).join('\n').trim(), thoi_diem: String(r[12] || '').trim(), trang_thai: /đã mua/i.test(String(r[13] || '')) ? 'Đã mua' : 'Đã duyệt' }, sl));
+        bo_mon: bmC || bm, ly_do: L.filter(x => !/^\s*đơn vị sử dụng\s*:/i.test(x)).join('\n').trim(), thoi_diem: String(r[12] || '').trim(), trang_thai: /đã mua/i.test(String(r[cMua] || '')) ? 'Đã mua' : 'Đã duyệt' }, sl));
     }
     return { ten, dong, kp, loi, xd: docXaydung(XLSX, wb) };
   }
@@ -468,7 +469,7 @@
         '<form id="k-f" class="form-grid">' + o('nam', 'Nhập vào năm', { select: D.cac_nam.concat([String(+D.cac_nam[D.cac_nam.length - 1] + 1), String(+D.nam + 1)], (/(20\d\d)/.exec(f.name) || []).slice(1)).filter((x, i, a) => a.indexOf(x) === i).sort(), v: (/(20\d\d)/.exec(f.name) || [])[1] && D.cac_nam.indexOf(/(20\d\d)/.exec(f.name)[1]) >= 0 ? /(20\d\d)/.exec(f.name)[1] : D.nam }) +
         (ca ? o('pham_vi', 'Trang tính nhập', { select: [['ca', 'Cả hai: Muasam (thiết bị) + Xaydung (xây dựng)'], ['tb', 'Chỉ Muasam – thiết bị (giữ nguyên hạng mục xây dựng)'], ['xd', 'Chỉ Xaydung – xây dựng (giữ nguyên dòng thiết bị)']], v: 'ca', full: 1 }) : '') +
         o('cach', 'Cách nhập', { select: [['them', 'Thêm vào danh sách đang có'], ['thay', r.chiXd ? 'Thay toàn bộ hạng mục xây dựng của năm (xóa hạng mục cũ)' : 'Thay toàn bộ danh sách của năm (xóa dòng cũ của phần được nhập)']], v: r.chiXd ? ((D.xd || []).length ? 'thay' : 'them') : daCo ? 'them' : 'thay' }) +
-        '<p class="note full">Dòng nhập từ file có trạng thái "Đã duyệt" (cột N ghi "đã mua" → "Đã mua"). "Đơn vị sử dụng: …" ở cột lý do được tách thành bộ môn. Thời điểm thực hiện đổi theo năm nhập vào. Lần nhập ghi vào <b>Lịch sử tải file</b> (thu hồi được, lưu file gốc).</p>' +
+        '<p class="note full">Dòng nhập từ file có trạng thái "Đã duyệt" (cột theo dõi ghi "đã mua" → "Đã mua"). Bộ môn lấy ở cột "BM sử dụng" (cột N của file xuất từ web); file không có cột này thì tách "Đơn vị sử dụng: …" ở cột lý do. Thời điểm thực hiện đổi theo năm nhập vào. Lần nhập ghi vào <b>Lịch sử tải file</b> (thu hồi được, lưu file gốc).</p>' +
         '<div class="modal-foot full"><button type="button" class="btn o" data-dong>Hủy</button><button class="btn">' + (r.chiXd ? 'Nhập ' + r.xd.filter(x => !x.la_con).length + ' hạng mục xây dựng' : 'Nhập từ file') + '</button></div></form>', (m) => {
         m.querySelector('#k-f').onsubmit = async (e) => { e.preventDefault(); const v = giaTri(e.target), pv = r.chiXd ? 'xd' : v.pham_vi || 'ca';
           const phan = pv === 'xd' ? 'hạng mục xây dựng' : pv === 'tb' ? 'dòng thiết bị' : 'dòng thiết bị' + (r.xd.length ? ' và hạng mục xây dựng' : '');
@@ -506,7 +507,8 @@
     const A = (r) => ws.getRow(r).getCell(1).value, tim = (fn, tu) => { for (let r = tu || 9; r <= ws.rowCount; r++) if (fn(r)) return r; return 0; };
     const rTong = tim(r => /tong cong/.test(boDau(ws.getRow(r).getCell(2).value)));
     if (!rTong) throw new Error('File mẫu thiếu dòng "Tổng cộng"');
-    const laSo = (v) => typeof v === 'number', mau = (r) => { const row = ws.getRow(r), st = {}; for (let c = 1; c <= 14; c++) st[c] = sao(row.getCell(c).style); return { st, h: row.height }; };
+    const laSo = (v) => typeof v === 'number', mau = (r) => { const row = ws.getRow(r), st = {}; for (let c = 1; c <= 13; c++) st[c] = sao(row.getCell(c).style); st[14] = sao(row.getCell(13).style); st[15] = sao(row.getCell(14).style); return { st, h: row.height }; }; // cột N mới "BM sử dụng" lấy kiểu ô cột M; cột O = cột N cũ (theo dõi)
+    const vDoi = (row) => { const v = {}; for (let c = 1; c <= 13; c++) v[c] = sao(row.getCell(c).value); v[15] = sao(row.getCell(14).value); return v; };
     const kieuF = (c) => { const v = ws.getRow(c[0]).getCell(c[1]).value; return v && v.formula; };
     const rL0 = tim(r => A(r) === 'C') || 9, rL1 = tim(r => A(r) === 'I') || rL0, rL2 = tim(r => /^[IVX]+\.\d+$/.test(String(A(r)))) || rL1;
     const rTB = tim(r => laSo(A(r)) && Number.isInteger(A(r)) && kieuF([r, 4]) && !(ws.getRow(r).getCell(2).fill && ws.getRow(r).getCell(2).fill.fgColor && /FFFF00$/i.test(ws.getRow(r).getCell(2).fill.fgColor.argb || ''))) || tim(r => laSo(A(r)) && kieuF([r, 4]));
@@ -517,8 +519,8 @@
     const viDu = {}; { let l0 = '', cur = ''; for (let k = 9; k < rTong; k++) { const a = String(A(k) == null ? '' : A(k)).trim(), b = ws.getRow(k).getCell(2).value; let ma = '';
       if (/^[A-E]$/.test(a)) { l0 = a; ma = a; } else if ((LA_MA.test(a) || /^[IVX]+\.\d+$/.test(a)) && l0) ma = l0 + '.' + a;
       if (ma) { cur = MA[ma] && MA[ma][4] ? ma : ''; continue; }
-      if (cur && typeof b === 'string' && /…\s*$/.test(b)) { const v = {}; for (let c = 1; c <= 14; c++) v[c] = sao(ws.getRow(k).getCell(c).value); (viDu[cur] = viDu[cur] || []).push({ m: mau(k), v, so: laSo(A(k)) }); } } }
-    const chan = []; for (let r = rTong + 1; r <= ws.rowCount; r++) { const row = ws.getRow(r), v = {}; for (let c = 1; c <= 14; c++) v[c] = sao(row.getCell(c).value); chan.push({ m: mau(r), v }); }
+      if (cur && typeof b === 'string' && /…\s*$/.test(b)) { const v = vDoi(ws.getRow(k)); (viDu[cur] = viDu[cur] || []).push({ m: mau(k), v, so: laSo(A(k)) }); } } }
+    const chan = []; for (let r = rTong + 1; r <= ws.rowCount; r++) { const row = ws.getRow(r), v = vDoi(row); chan.push({ m: mau(r), v }); }
     const gopChan = (ws.model.merges || []).filter(g => +/\d+/.exec(g)[0] > rTong).map(g => g.replace(/(\d+)/g, (s) => '#' + (+s - rTong)));
     (ws.model.merges || []).filter(g => +/\d+/.exec(g)[0] >= 9).forEach(g => ws.unMergeCells(g));
     const cuoiCu = ws.rowCount; // ghi đè từ dòng 9; dòng cũ còn thừa phía dưới xóa sạch sau khi ghi
@@ -531,7 +533,7 @@
     const conMua = (d) => ['Đã duyệt', 'Mua một phần'].indexOf(d.trang_thai) >= 0 && d.con_xuat > 0;
     if (conLai) { ds = ds.filter(d => coCon(d) || conMua(d)); ds = ds.filter(d => !coCon(d) || ds.some(x => x.cha === d.id) || (d.sl > 0 && conMua(d))); }
     let r = 9;
-    const ghi = (m, v, h) => { const row = ws.getRow(r); for (let c = 1; c <= 14; c++) { const o2 = row.getCell(c); o2.style = sao(m.st[c]) || {}; o2.value = v[c] === undefined || v[c] === '' ? null : v[c]; } row.height = h || m.h; return r++; };
+    const ghi = (m, v, h) => { const row = ws.getRow(r); for (let c = 1; c <= 15; c++) { const o2 = row.getCell(c); o2.style = sao(m.st[c]) || {}; o2.value = v[c] === undefined || v[c] === '' ? null : v[c]; } row.height = h || m.h; return r++; };
     const F = (f, kq2) => ({ formula: f, result: kq2 });
     // một mục lá: dòng mục + các dòng thiết bị (hoặc dòng "…" nếu chưa có) → trả [dòng mục, kinh phí]
     const mucLa = (m, kieu) => {
@@ -539,18 +541,18 @@
       l.forEach(d => {
         const laCha = !d.cha && ds.some(x => x.cha === d.id) && !(d.sl > 0 && (!conLai || conMua(d))); // dòng cha không có số lượng riêng (còn phải mua) → chỉ ghi tên
         if (d.cha) con++; else { stt++; con = 0; }
-        const so1 = d.cha ? (con < 10 ? parseFloat(stt + '.' + con) : stt + '.' + con) : stt, ly = [d.ly_do, d.bo_mon && 'Đơn vị sử dụng: ' + d.bo_mon].filter(Boolean).join('\n');
-        const v = { 1: so1, 2: d.ten, 3: d.dvt, 11: d.yckt, 12: ly, 13: tdN(d.thoi_diem, nam), 14: d.trang_thai === 'Đã mua' ? 'đã mua' : d.sl_mua ? 'đã mua ' + fmt(d.sl_mua) + '/' + fmt(d.sl) : '' }; // cột N (ngoài vùng in): theo dõi
+        const so1 = d.cha ? (con < 10 ? parseFloat(stt + '.' + con) : stt + '.' + con) : stt, ly = d.ly_do || '';
+        const v = { 1: so1, 2: d.ten, 3: d.dvt, 11: d.yckt, 12: ly, 13: tdN(d.thoi_diem, nam), 14: d.bo_mon || '', 15: d.trang_thai === 'Đã mua' ? 'đã mua' : d.sl_mua ? 'đã mua ' + fmt(d.sl_mua) + '/' + fmt(d.sl) : '' }; // cột N: BM sử dụng; cột O (ngoài vùng in): theo dõi
         if (!laCha) {
           // phần còn phải mua: trừ số đã mua dần từ cột Bổ sung → Nâng cấp
           let tru = conLai ? d.sl - d.con_xuat : 0; /* đã mua hoặc P.KHĐT đã duyệt */ const sl = {}; NC.forEach(k => { const x = +d[k] || 0, b = Math.min(x, tru); tru -= b; sl[k] = Math.round((x - b) * 1000) / 1000; });
           const co = NC.map((k, i) => [k, 5 + i]).filter(x => sl[x[0]]), cot = co.length === 1 ? 'EFGH'[co[0][1] - 5] : co.length ? 'D' : 'E';
           const slx = conLai ? d.con_xuat : d.sl, kp = conLai ? Math.round(d.con_xuat * (+d.dinh_muc || 0) * 1000) / 1000 : d.kinh_phi;
-          if (conLai && slx < d.sl) v[14] = 'còn ' + fmt(slx) + '/' + fmt(d.sl) + ' (' + [d.sl_mua && 'đã mua ' + fmt(d.sl_mua), d.khdt && 'P.KHĐT đã duyệt ' + fmt(d.sl_khdt)].filter(Boolean).join(', ') + ')';
+          if (conLai && slx < d.sl) v[15] = 'còn ' + fmt(slx) + '/' + fmt(d.sl) + ' (' + [d.sl_mua && 'đã mua ' + fmt(d.sl_mua), d.khdt && 'P.KHĐT đã duyệt ' + fmt(d.sl_khdt)].filter(Boolean).join(', ') + ')';
           NC.forEach((k, i) => { v[5 + i] = sl[k] || ''; });
           v[4] = F('SUM(E' + r + ':H' + r + ')', slx); v[9] = d.dinh_muc || ''; v[10] = F('I' + r + '*' + cot + r, kp); tong += kp;
         }
-        ghi(d.cha ? M.con : laCha ? M.cha : M.tb, v, caoDong([[d.ten, 26.7], [d.yckt, 27.5], [ly, 15.5]]));
+        ghi(d.cha ? M.con : laCha ? M.cha : M.tb, v, caoDong([[d.ten, 26.7], [d.yckt, 27.5], [ly, 15.5], [d.bo_mon, 12.6]]));
       });
       const kpk = D.cau_hinh.kp_muc[m[0]];
       const vd = viDu[m[0]] || [];
@@ -569,10 +571,10 @@
     const goc = D.muc.filter(m => m[1] === 0).map(veMuc);
     const rT = ghi(M.tong, { 2: 'Tổng cộng (' + goc.map((x, i) => D.muc.filter(m => m[1] === 0)[i][2]).join('+') + ')' });
     ws.getRow(rT).getCell(10).value = F(goc.map(x => 'J' + x[0]).join('+'), goc.reduce((a, x) => a + x[1], 0));
-    chan.forEach(c => { const row = ws.getRow(r); for (let k = 1; k <= 14; k++) { const o2 = row.getCell(k); o2.style = sao(c.m.st[k]) || {}; o2.value = c.v[k] == null ? null : c.v[k]; } row.height = c.m.h; r++; });
+    chan.forEach(c => { const row = ws.getRow(r); for (let k = 1; k <= 15; k++) { const o2 = row.getCell(k); o2.style = sao(c.m.st[k]) || {}; o2.value = c.v[k] == null ? null : c.v[k]; } row.height = c.m.h; r++; });
     gopChan.forEach(g => ws.mergeCells(g.replace(/#(\d+)/g, (s, n) => String(rT + +n))));
     const cuoi = r - 1;
-    for (let k = r; k <= cuoiCu; k++) { const row = ws.getRow(k); for (let c = 1; c <= 14; c++) { const o2 = row.getCell(c); o2.value = null; o2.style = {}; } row.height = undefined; }
+    for (let k = r; k <= cuoiCu; k++) { const row = ws.getRow(k); for (let c = 1; c <= 15; c++) { const o2 = row.getCell(c); o2.value = null; o2.style = {}; } row.height = undefined; }
     const wx = wb.worksheets.find(w => /^xay\s*dung/i.test(boDau(w.name))); if (wx) dungXaydung(wx, nam);
     // tiêu đề, đơn vị, năm, người ký (cả trang tính xây dựng)
     wb.worksheets.forEach(w => {
@@ -584,7 +586,13 @@
         if (o2.length >= 2 && !/ĐẠI DIỆN|HIỆU TRƯỞNG|KẾ HOẠCH/.test(o2.map(c => c.value).join(' '))) { if (ky.truong_khoa) o2[0].value = ky.truong_khoa; if (ky.hieu_truong) o2[o2.length - 1].value = ky.hieu_truong; break; } }
       w.name = w.name.replace(/\d{4}$/, '') + nam;
     });
-    ws.pageSetup.printArea = 'A1:M' + cuoi; // giữ nguyên như file mẫu: không thêm trang tính, không cố định / lặp dòng tiêu đề
+    // tiêu đề cột N "BM sử dụng" (kiểu ô như cột M "Thời điểm thực hiện dự kiến"), tiêu đề bảng trải tới cột N
+    { const rH = tim(r => String(A(r) || '').trim() === 'TT', 1) || 6;
+      [0, 1, 2].forEach(k => { const o2 = ws.getRow(rH + k).getCell(14); o2.style = sao(ws.getRow(rH + k).getCell(13).style) || {}; o2.value = k === 0 ? 'BM sử dụng' : k === 2 && String(ws.getRow(rH + 2).getCell(1).value || '').trim() === '[A]' ? '[E]' : null; });
+      if ((ws.model.merges || []).indexOf('M' + rH + ':M' + (rH + 1)) >= 0) ws.mergeCells('N' + rH + ':N' + (rH + 1));
+      (ws.model.merges || []).filter(g => /^A(\d+):M\1$/.test(g) && +/\d+/.exec(g)[0] < rH).forEach(g => { ws.unMergeCells(g); ws.mergeCells(g.replace(/M(\d+)$/, 'N$1')); });
+      ws.getColumn(15).width = ws.getColumn(14).width || 13; ws.getColumn(14).width = 12.6; }
+    ws.pageSetup.printArea = 'A1:N' + cuoi; // giữ nguyên như file mẫu: không thêm trang tính, không cố định / lặp dòng tiêu đề
     // ExcelJS ghi <pageSetUpPr> trước <outlinePr> trong <sheetPr> (sai thứ tự) → Excel báo "We found a problem…": bỏ outlinePr (không dùng nhóm dòng)
     wb.worksheets.forEach(w => { if (w.properties) delete w.properties.outlineProperties; });
     wb.calcProperties = Object.assign({}, wb.calcProperties, { fullCalcOnLoad: true });
