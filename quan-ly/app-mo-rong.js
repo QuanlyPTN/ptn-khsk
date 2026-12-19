@@ -316,8 +316,8 @@
     const ve = () => {
       const l = loc();
       $('kq').innerHTML = !l.length ? '<div class="card empty">Không có hồ sơ.</div>' : '<div class="tbl-wrap"><table><thead><tr><th>Mã</th><th>Đề tài</th><th>Trưởng nhóm</th><th>GVHD</th><th>Phòng – thời gian</th><th>Trạng thái</th></tr></thead><tbody>' +
-        l.map(x => '<tr class="click" data-href="#/de-tai/' + esc(x.id) + '"><td class="mono">' + esc(x.id) + '</td><td><b>' + esc(x.ten) + '</b><div class="note">' + esc(x.ten_loai + ' · ' + x.nhom.length + ' thành viên') + '</div></td><td>' + esc((x.nhom[0] || {}).ho_ten) + '<div class="note">' + esc((x.nhom[0] || {}).ma_so) + '</div></td><td>' + esc(x.gvhd) +
-          '</td><td>' + esc(x.phong) + (x.den_ngay ? '<div class="note">' + ngayVN(x.tu_ngay) + ' → ' + ngayVN(x.den_ngay) + '</div>' : '') + '</td><td>' + tagTT(x.trang_thai) + '</td></tr>').join('') + '</tbody></table></div>';
+        l.map(x => '<tr class="click" data-href="#/de-tai/' + esc(x.id) + '"><td class="mono">' + esc(x.id) + '</td><td><b>' + esc(x.ten) + '</b><div class="note">' + esc(x.ten_loai + ' · ' + x.nhom.length + ' thành viên') + '</div></td><td>' + esc((x.nhom[0] || {}).ho_ten) + '<div class="note">' + esc((x.nhom[0] || {}).ma_so) + '</div></td><td>' + esc(x.gvhd) + (x.gv_xn ? '<div class="note" style="color:var(--ok)">✓ GVHD đã xác nhận</div>' : '') +
+          (x.gv_dn ? '<div><span class="tag t-warn">GVHD đề nghị ' + (x.gv_dn.loai === 'gia_han' ? 'gia hạn' : 'kết thúc') + '</span></div>' : '') + '</td><td>' + esc(x.phong) + (x.den_ngay ? '<div class="note">' + ngayVN(x.tu_ngay) + ' → ' + ngayVN(x.den_ngay) + '</div>' : '') + '</td><td>' + tagTT(x.trang_thai) + '</td></tr>').join('') + '</tbody></table></div>';
       ganLink($('kq')); Q.ganDieuHuong(l.map(x => '#/de-tai/' + x.id), 'hồ sơ');
     };
     $('q').oninput = ve; $('f-tt').onchange = ve; $('f-th').onchange = ve; ve();
@@ -342,13 +342,17 @@
       (dang ? nut('gia_han', 'Gia hạn') + (tt !== 'Chờ trả đồ' ? nut('cho_tra', 'Chuyển chờ trả đồ') : '') : '') + (dang || tt === 'Đã nhận đơn ký' ? nut('dong', 'Đóng hồ sơ', '') : '') +
       (x.pl === 3 ? nut('thu_phi', 'Ghi đã thu phí') : '') + nut('ghi_chu', 'Ghi chú') + '<label class="btn o sm">Đính kèm (bản ký, minh chứng)<input type="file" id="tep-hs" hidden></label>' +
       (duocXoa() ? '<button class="btn red o sm" id="b-xoa-hs" title="Xóa hồ sơ (thu hồi được ở Lịch sử tải file)">🗑 Xóa hồ sơ</button>' : '') + '</div>';
-    h += '<div class="grid g2"><div><div class="card"><h2>' + esc(x.ten) + '</h2><dl class="kv"><dt>Loại</dt><dd>' + esc(x.ten_loai) + '</dd><dt>GVHD</dt><dd>' + esc(x.gvhd) + '</dd>' + (x.bo_mon ? '<dt>Bộ môn – khoa</dt><dd>' + esc(x.bo_mon) + '</dd>' : '') +
+    h += '<div class="grid g2"><div><div class="card"><h2>' + esc(x.ten) + '</h2><dl class="kv"><dt>Loại</dt><dd>' + esc(x.ten_loai) + '</dd><dt>GVHD</dt><dd>' + esc(x.gvhd) + '<div class="note">' + (x.gv_khop.length ? 'Tài khoản GV: ' + x.gv_khop.map(g => esc(g.ho_ten) + ' (' + esc(g.ma_so) + ')').join(', ') + (x.gv_gan ? ' – PTN đã gán' : ' – khớp theo tên') : '<span class="tag t-warn">Chưa khớp GV đã đăng ký – GVHD chưa thấy nhóm này</span>') +
+        (coQuyen('de-tai', 'xu_ly') ? ' <button class="btn o sm" id="b-gan-gv">Gán GVHD</button>' : '') + '</div></dd><dt>GVHD xác nhận</dt><dd>' + (x.gv_xn ? '✓ ' + esc(x.gv_xn.ho_ten) + ' xác nhận trực tuyến ' + ngayVN(x.gv_xn.tg) + (x.gv_xn.ghi_chu ? ' – ' + esc(x.gv_xn.ghi_chu) : '') : '<span class="note">' + (tt === 'Chờ nộp bản ký' || tt === 'Đã nhận đơn ký' ? 'Chưa xác nhận trên web' : 'Không (duyệt theo đơn giấy)') + '</span>') + '</dd>' + (x.bo_mon ? '<dt>Bộ môn – khoa</dt><dd>' + esc(x.bo_mon) + '</dd>' : '') +
       '<dt>Đơn</dt><dd>' + esc(window.PTN_PHU_LUC.danhSach(x).map(d => d.ten).join('; ')) + '</dd>' + (x.phong ? '<dt>Phòng</dt><dd>' + String(x.phong).split(/\s*,\s*/).map(p => '<a href="#/phong/' + esc(p) + '">' + esc(p) + '</a>').join(', ') + (x.ngoai_gio === 'Có' ? ' · có làm ngoài giờ' : '') + '</dd><dt>Thời gian</dt><dd>' + ngayVN(x.tu_ngay) + ' → ' + hanTag(x.den_ngay) + '</dd>' : '') +
       (x.muc_dich ? '<dt>Mục đích</dt><dd>' + esc(x.muc_dich) + '</dd>' : '') + (x.pl === 3 ? '<dt>Lệ phí</dt><dd>' + esc(x.le_phi || '—') + (x.thu_phi ? ' · <b>đã thu ' + tien(x.thu_phi.so_tien) + '</b> (' + ngayVN(x.thu_phi.ngay) + ', ' + esc(x.thu_phi.nguoi) + ')' : ' · <span class="tag t-warn">chưa thu</span>') + '</dd>' : '') +
       (x.ghi_chu ? '<dt>Ghi chú</dt><dd>' + esc(x.ghi_chu) + '</dd>' : '') + '<dt>Tạo lúc</dt><dd>' + ngayVN(x.tg) + ' · mã máy ' + esc(x.ma_may) + '</dd></dl></div>' +
       '<div class="card"><h2>Nhóm (' + x.nhom.length + ')</h2><div class="tbl-wrap"><table><thead><tr><th>Họ tên</th><th>MSSV</th><th>Lớp</th><th>Điện thoại</th><th>Email</th></tr></thead><tbody>' +
       x.nhom.map(m => '<tr><td>' + esc(m.ho_ten) + (m.truong_nhom ? ' <span class="tag t-info">trưởng nhóm</span>' : '') + '</td><td class="mono">' + esc(m.ma_so) + '</td><td>' + esc(m.lop) + '</td><td>' + esc(m.sdt) + '</td><td>' + esc(m.email) + '</td></tr>').join('') + '</tbody></table></div></div>' +
       (x.ten_tb.length ? '<div class="card"><h2>Thiết bị đăng ký</h2>' + x.thiet_bi.split(',').map((t, i) => '<div>• <a href="#/tai-san/' + esc(t) + '">' + esc(x.ten_tb[i]) + '</a></div>').join('') + '</div>' : '') + '</div><div>' +
+      (x.gv_dn ? '<div class="card" style="border-color:#9DB7F0"><h2>Đề nghị của GVHD</h2><div><b>' + (x.gv_dn.loai === 'gia_han' ? 'Gia hạn đến ' + ngayVN(x.gv_dn.den_ngay) : 'Kết thúc đề tài') + '</b> – ' + esc(x.gv_dn.ho_ten) + ', ' + ngayVN(x.gv_dn.tg) + '</div>' +
+        (x.gv_dn.ghi_chu ? '<div class="note">' + esc(x.gv_dn.ghi_chu) + '</div>' : '') + (dang && x.gv_dn.loai === 'gia_han' && coQuyen('de-tai', 'xu_ly') ? '<div class="btns" style="margin-top:8px"><button class="btn sm" id="b-gh-dn">Gia hạn theo đề nghị</button></div>' : '') +
+        '<p class="note">Gia hạn, chuyển chờ trả đồ hoặc đóng hồ sơ thì đề nghị tự được bỏ.</p></div>' : '') +
       (x.con_no.length ? '<div class="card" style="border-color:#E7B4B0"><h2 style="color:var(--bad)">Còn nợ – chưa đóng được hồ sơ</h2>' + x.con_no.map(c => '<div>• ' + esc(c) + '</div>').join('') + '</div>' : (dang ? '<div class="card"><span class="tag t-ok">✓ Không còn nợ đồ – có thể đóng hồ sơ</span></div>' : '')) +
       (x.dung_cu.length || x.bb_ct ? '<div class="card" id="the-dc"></div>' : '') +
       '<div class="card"><h2>Tệp (' + x.tep.length + ')</h2>' + (x.tep.length ? '<ul class="files">' + x.tep.map(f => '<li><span>📄 ' + esc(f.ten) + '<br><span class="note">' + esc((f.mo_ta || '') + ' · ' + ngayVN(f.tao)) + '</span></span><button class="btn o sm" data-tai="' + esc(f.id) + '">Tải về</button></li>').join('') + '</ul>' : '<div class="note">Chưa có. Có thể đính kèm ảnh / scan đơn đã ký, minh chứng đề tài.</div>') + '</div>' +
@@ -361,6 +365,9 @@
     if ($('b-in-bb-hs')) $('b-in-bb-hs').onclick = (e) => chay(e.target, () => moInBB([x.bb]));
     if ($('b-in-xn')) $('b-in-xn').onclick = (e) => chay(e.target, async () => window.PTN_IN.xemTruoc({ ten: 'Giay xac nhan ' + x.id, trang: [window.PTN_MAU.giayXacNhan(x, await anhQR(lienKet('de-tai/' + x.id)))] }));
     if ($('b-sua-hs')) $('b-sua-hs').onclick = (e) => chay(e.target, () => hopSuaHoSo(x));
+    if ($('b-gh-dn')) $('b-gh-dn').onclick = async (e) => { if (!confirm('Gia hạn hồ sơ ' + x.id + ' đến ' + ngayVN(x.gv_dn.den_ngay) + ' theo đề nghị của GVHD?')) return;
+      await chay(e.target, () => api('hs_xu_ly', { id: x.id, hd: 'gia_han', den_ngay: x.gv_dn.den_ngay })); toast('Đã gia hạn'); dieuHuong(); };
+    if ($('b-gan-gv')) $('b-gan-gv').onclick = (e) => chay(e.target, () => hopGanGV(x));
     if ($('b-xoa-hs')) $('b-xoa-hs').onclick = async (e) => {
       if (!confirm('Xóa hồ sơ ' + x.id + ' – ' + x.ten + '?\nXóa cả biên bản dụng cụ của hồ sơ (nếu chưa giao đồ); thu hồi được ở Lịch sử tải file.')) return;
       await chay(e.target, () => api('hs_xoa', { id: x.id })); toast('Đã xóa hồ sơ ' + x.id); location.hash = '#/de-tai'; };
@@ -381,6 +388,17 @@
     }; });
   }
 
+  // PTN gán GVHD cho hồ sơ (tên ghi trong hồ sơ không khớp GV đã đăng ký trang dùng chung) → GV thấy nhóm ở "Nhóm đồ án của tôi"
+  async function hopGanGV(x) {
+    const gv = (await api('bgtb_dm').catch(() => ({ gv: [] }))).gv || [], chon = x.gv_gan ? x.gv_khop.map(g => g.ma_so) : [];
+    if (!gv.length) { const v = prompt('Mã viên chức GVHD (nhiều GV cách nhau dấu phẩy; để trống = bỏ gán):', chon.join(', ')); if (v === null) return;
+      await api('hs_gan_gv', { id: x.id, gv: v.split(',').map(t => t.trim()).filter(Boolean) }); toast('Đã gán GVHD'); return dieuHuong(); }
+    moHop('<h2>Gán GVHD – hồ sơ ' + esc(x.id) + '</h2><p class="note">Trong hồ sơ ghi: <b>' + esc(x.gvhd) + '</b>. Chọn tài khoản GV (đã đăng ký trang dùng chung); bỏ chọn hết = so theo tên như cũ.</p>' +
+      '<input type="search" id="gg-q" placeholder="Tìm tên, mã, bộ môn…" style="width:100%;margin-bottom:8px"><div id="gg-ds" style="max-height:50vh;overflow:auto">' + gv.map(g => '<label class="check" data-t="' + esc(boDau(g.ho_ten + ' ' + g.ma_so + ' ' + (g.bo_mon || ''))) + '" style="display:flex;gap:8px;margin:4px 0"><input type="checkbox" value="' + esc(g.ma_so) + '"' + (chon.indexOf(g.ma_so) >= 0 ? ' checked' : '') + '><span>' + esc(g.ho_ten) + ' <span class="note">' + esc(g.ma_so + (g.bo_mon ? ' · ' + g.bo_mon : '')) + '</span></span></label>').join('') + '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn o" data-dong>Hủy</button><button type="button" class="btn" id="gg-luu">Lưu</button></div>', (m) => {
+      m.querySelector('#gg-q').oninput = (e) => { const q = boDau(e.target.value); m.querySelectorAll('[data-t]').forEach(l => { l.style.display = !q || l.dataset.t.indexOf(q) >= 0 ? '' : 'none'; }); };
+      m.querySelector('#gg-luu').onclick = (e) => chay(e.target, async () => { await api('hs_gan_gv', { id: x.id, gv: [...m.querySelectorAll('#gg-ds input:checked')].map(i => i.value) }); dongHop(); toast('Đã gán GVHD'); dieuHuong(); }); });
+  }
   // PTN sửa hồ sơ: phòng, thời gian, thiết bị, thành viên nhóm (khớp đơn đã ký; GV quản lý phòng không cho mượn → bỏ bớt)
   async function hopSuaHoSo(x) {
     const tbAll = (await api('tb_ds')).filter(t => t.tinh_trang !== 'Đã thanh lý' && t.tinh_trang !== 'Ngưng sử dụng');

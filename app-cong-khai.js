@@ -29,6 +29,7 @@
     QR3: '<path d="M9 3h6"/><path d="M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>', QR4: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
     QR5: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', QR6: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18"/><path d="M9 12h.01M15 12h.01"/>',
     QR7: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', QR8: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6M9 15h6"/>',
+    nhom_hd: '<circle cx="9" cy="7" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
     phong_toi: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/><path d="M9 20h6"/>',
     noi_quy: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/>',
     mau: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
@@ -241,7 +242,8 @@
       '</div><div class="tieu-de-nhom">Tiện ích</div><div class="grid"><a class="tile t2" href="#/don-cua-toi">' + bieu('cua_toi') + '<span><b>Đơn của tôi</b><br><span class="note" id="dem-don">Trạng thái các đơn đã gửi</span></span></a>' +
       '<a class="tile t2" href="#/bieu-mau">' + bieu('mau') + '<span><b>Biểu mẫu PTN</b><br><span class="note">Mẫu đơn, phiếu trống</span></span></a>' +
       '<a class="tile t2" href="#/noi-quy">' + bieu('noi_quy') + '<span><b>Nội quy – quy định</b><br><span class="note">' + (S.nqCho ? '<b style="color:var(--bad,#B42318)">' + S.nqCho + ' tài liệu cần xác nhận</b>' : 'Quy định PTN, an toàn – PCCC') + '</span></span></a>' +
-      (ngGui().doi_tuong === 'Giảng viên' ? '<a class="tile t2" href="#/phong-toi">' + bieu('phong_toi') + '<span><b>Thiết bị phòng tôi quản lý</b><br><span class="note">Danh sách, file in / Excel, kiểm kê</span></span></a>' : '') + '</div>' +
+      (ngGui().doi_tuong === 'Giảng viên' ? '<a class="tile t2" href="#/phong-toi">' + bieu('phong_toi') + '<span><b>Thiết bị phòng tôi quản lý</b><br><span class="note">Danh sách, file in / Excel, kiểm kê</span></span></a>' +
+        '<a class="tile t2" href="#/nhom-hd">' + bieu('nhom_hd') + '<span><b>Nhóm đồ án của tôi</b><br><span class="note">Nhóm KLTN, đồ án, NCKH Thầy/Cô hướng dẫn</span></span></a>' : '') + '</div>' +
       (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? '' : '<div class="card note" style="margin-top:14px"><b>Cài như ứng dụng:</b> iPhone (Safari): bấm Chia sẻ → <i>Thêm vào MH chính</i>. Android (Chrome): bấm ⋮ → <i>Thêm vào màn hình chính</i>.</div>') +
       '<p class="note" style="text-align:center;margin-top:18px"><a href="' + (DEMO ? 'quan-ly/chay-thu.html' : 'quan-ly/') + '">Cán bộ PTN đăng nhập</a></p>';
     M(h); veDongTB();
@@ -884,6 +886,60 @@
       d.querySelector('[data-x=dong]').onclick = () => d.remove();
     }
   }
+  // Nhóm đồ án của tôi (GVHD): các hồ sơ QR7 GV hướng dẫn – thành viên, hoạt động tại PTN, cảnh báo; xác nhận hướng dẫn, đề nghị gia hạn / kết thúc
+  // (máy chủ: 31_NhomDoAn.gs; trạng thái hồ sơ vẫn do PTN quyết định)
+  const HS_DANG_CK = ['Đã duyệt – đang thực hiện', 'Gia hạn', 'Chờ trả đồ'], HS_CHO_CK = ['Chờ nộp bản ký', 'Đã nhận đơn ký'];
+  async function trangNhomHD() {
+    const r = await api('ck_nhom_hd', { khoa: may().khoa }), ds = r.ds || [];
+    const LOC = [['dang', 'Đang thực hiện', d => HS_DANG_CK.indexOf(d.trang_thai) >= 0], ['cho', 'Chờ duyệt', d => HS_CHO_CK.indexOf(d.trang_thai) >= 0],
+      ['xong', 'Đã đóng / từ chối', d => HS_DANG_CK.concat(HS_CHO_CK).indexOf(d.trang_thai) < 0], ['tat', 'Tất cả', () => true]];
+    let loc = S.nhomLoc || (ds.some(LOC[0][2]) ? 'dang' : 'tat');
+    const mauTT = (t) => HS_DANG_CK.indexOf(t) >= 0 ? '#1B7A3D' : HS_CHO_CK.indexOf(t) >= 0 ? '#9A6200' : '#6B7280';
+    const the = (d) => {
+      const hd = d.hoat_dong || {}, dn = d.gv_dn, xn = d.gv_xn;
+      return '<div class="card" style="margin-bottom:12px"><div class="dong-don" style="align-items:flex-start;border:0"><span><b>' + esc(d.ten) + '</b><div class="note">' + esc(d.ten_loai || '') + ' · hồ sơ ' + esc(d.id) +
+        (d.tu_ngay ? ' · ' + ngayVN(d.tu_ngay) + ' – ' + ngayVN(d.den_ngay) : '') + '</div></span><span class="note" style="font-weight:700;color:' + mauTT(d.trang_thai) + '">' + esc(d.trang_thai) + '</span></div>' +
+        ((d.canh_bao || []).length ? '<div class="warn" style="margin:6px 0">' + d.canh_bao.map(c => '⚠ ' + esc(c)).join('\n') + '</div>' : '') +
+        '<div style="font-weight:700;margin-top:6px">Sinh viên (' + (d.nhom || []).length + ')</div>' + (d.nhom || []).map(m => '<div class="note">• ' + esc(m.ho_ten) + ' – ' + esc(m.ma_so) + (m.lop ? ' – ' + esc(m.lop) : '') +
+          (m.truong_nhom ? ' (trưởng nhóm)' : '') + (m.sdt ? ' · <a href="tel:' + esc(m.sdt) + '">' + esc(m.sdt) + '</a>' : '') + '</div>').join('') +
+        ((d.phong_ds || []).length ? '<div class="note" style="margin-top:4px"><b>Phòng:</b> ' + d.phong_ds.map(p => esc(p.ma)).join(', ') + '</div>' : '') +
+        ((d.ten_tb || []).length ? '<div class="note"><b>Thiết bị đăng ký:</b> ' + d.ten_tb.map(esc).join('; ') + '</div>' : '') +
+        '<div style="font-weight:700;margin-top:8px">Hoạt động tại PTN</div><div class="note">' + (hd.so_buoi ? 'Đã đăng ký vào PTN ' + hd.so_buoi + ' buổi (' + ngayVN(hd.lan_dau) + ' – ' + ngayVN(hd.lan_cuoi) + ')' : 'Chưa có lượt mượn phòng, thiết bị nào gắn với hồ sơ') + '</div>' +
+        ((hd.thiet_bi || []).length ? '<div class="note">Thiết bị đã dùng: ' + hd.thiet_bi.slice(0, 6).map(t => esc(t.ten) + ' (' + t.so_lan + ')').join('; ') + '</div>' : '') +
+        ((d.no || []).length ? '<div class="note" style="color:#B42318">Còn nợ: ' + d.no.map(esc).join('; ') + '</div>' : '') +
+        '<div class="note" style="margin-top:8px">' + (xn ? '✓ Thầy/Cô đã xác nhận hướng dẫn ' + ngayVN(xn.tg) : HS_CHO_CK.indexOf(d.trang_thai) >= 0 ? '<b style="color:#9A6200">Chưa xác nhận hướng dẫn</b>' : '') + '</div>' +
+        (dn ? '<div class="note" style="color:#1C47B4;font-weight:600">Đã gửi PTN đề nghị ' + (dn.loai === 'gia_han' ? 'gia hạn đến ' + ngayVN(dn.den_ngay) : 'kết thúc đề tài') + ' (' + ngayVN(dn.tg) + ') – chờ PTN xử lý</div>' : '') +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
+        (!xn && HS_CHO_CK.indexOf(d.trang_thai) >= 0 ? '<button type="button" class="nho" data-nh-xn="' + esc(d.id) + '">✓ Xác nhận hướng dẫn nhóm</button>' : '') +
+        (!dn && HS_DANG_CK.indexOf(d.trang_thai) >= 0 ? '<button type="button" class="nho o" data-nh-gh="' + esc(d.id) + '">Đề nghị gia hạn</button><button type="button" class="nho o" data-nh-kt="' + esc(d.id) + '">Đề nghị kết thúc</button>' : '') +
+        (dn ? '<button type="button" class="nho o" data-nh-huy="' + esc(d.id) + '">Hủy đề nghị</button>' : '') + '</div></div>';
+    };
+    const ve = () => {
+      const f = LOC.find(x => x[0] === loc) || LOC[3], l = ds.filter(f[2]), cb = ds.filter(d => (d.canh_bao || []).length).length;
+      M('<h2>Nhóm đồ án của tôi</h2><p class="note">Các hồ sơ đề tài (QR7) Thầy/Cô là GVHD: ' + esc(r.gv.ho_ten) + ' – ' + ds.length + ' nhóm' + (cb ? ', <b style="color:#B42318">' + cb + ' nhóm cần chú ý</b>' : '') +
+        '. Không thấy nhóm của mình: báo PTN để gán đúng GVHD cho hồ sơ.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+        LOC.map(x => '<button type="button" class="nho' + (x[0] === loc ? '' : ' o') + '" data-nh-loc="' + x[0] + '">' + x[1] + ' (' + ds.filter(x[2]).length + ')</button>').join('') +
+        (ds.length ? '<button type="button" class="nho o" id="nh-in">📄 Danh sách (in / Excel)</button>' : '') + '</div>' +
+        (l.length ? l.map(the).join('') : '<div class="card note">Không có nhóm nào' + (loc === 'tat' ? ' – chưa có hồ sơ QR7 ghi Thầy/Cô là GVHD.' : ' ở mục này.') + '</div>') +
+        '<a class="btn o" href="#/">‹ Về trang chủ</a>');
+      document.querySelectorAll('[data-nh-loc]').forEach(b => { b.onclick = () => { loc = S.nhomLoc = b.dataset.nhLoc; ve(); }; });
+      const goi = async (b, x, msg) => { b.disabled = true; try { await api('ck_hs_gv', Object.assign({ khoa: may().khoa }, x)); toast(msg); trangNhomHD(); } catch (e) { toast(e.message, true); b.disabled = false; } };
+      document.querySelectorAll('[data-nh-xn]').forEach(b => { b.onclick = () => { if (confirm('Xác nhận Thầy/Cô hướng dẫn nhóm này (hồ sơ ' + b.dataset.nhXn + ')?')) goi(b, { id: b.dataset.nhXn, hd: 'xac_nhan' }, 'Đã xác nhận hướng dẫn'); }; });
+      document.querySelectorAll('[data-nh-gh]').forEach(b => { b.onclick = () => { const d = ds.find(x => x.id === b.dataset.nhGh), den = prompt('Gia hạn đến ngày (năm-tháng-ngày, sau ' + (d.den_ngay || '') + '):', '');
+        if (!den) return; const ly = prompt('Lý do gia hạn:', ''); if (!ly) return; goi(b, { id: d.id, hd: 'gia_han', den_ngay: den.trim(), ghi_chu: ly }, 'Đã gửi PTN đề nghị gia hạn'); }; });
+      document.querySelectorAll('[data-nh-kt]').forEach(b => { b.onclick = () => { const ly = prompt('Ghi chú cho PTN (VD: nhóm đã hoàn thành thí nghiệm):', ''); if (ly === null) return; goi(b, { id: b.dataset.nhKt, hd: 'ket_thuc', ghi_chu: ly }, 'Đã gửi PTN đề nghị kết thúc'); }; });
+      document.querySelectorAll('[data-nh-huy]').forEach(b => { b.onclick = () => { if (confirm('Hủy đề nghị đã gửi PTN?')) goi(b, { id: b.dataset.nhHuy, hd: 'huy_dn' }, 'Đã hủy đề nghị'); }; });
+      if ($('nh-in')) $('nh-in').onclick = async () => { const nut = $('nh-in'); nut.disabled = true;
+        try { if (!window.PTN_IN) await napJS('quan-ly/xuat-file.js');
+          xemInTL({ ten: 'Nhom do an ' + r.gv.ma_so, trang: [window.PTN_IN.bieuMau({ ten: 'Nhom do an', tieuDe: 'DANH SÁCH NHÓM ĐỒ ÁN, KHÓA LUẬN, NCKH DO GIẢNG VIÊN HƯỚNG DẪN', phuDe: 'GVHD: ' + r.gv.ho_ten + ' – ' + l.length + ' nhóm (' + f[1].toLowerCase() + ')',
+            cot: ['Mã hồ sơ', 'Loại', 'Tên đề tài', 'Sinh viên', 'Phòng', 'Thời gian', 'Trạng thái', { ten: 'Số buổi vào PTN', so: 1 }, 'Lần cuối', 'Cần chú ý'],
+            dong: l.map(d => [d.id, d.ten_loai, d.ten, (d.nhom || []).map(m => m.ho_ten + ' (' + m.ma_so + ')').join('; '), (d.phong_ds || []).map(p => p.ma).join(', '), d.tu_ngay ? ngayVN(d.tu_ngay) + ' – ' + ngayVN(d.den_ngay) : '', d.trang_thai,
+              (d.hoat_dong || {}).so_buoi || 0, (d.hoat_dong || {}).lan_cuoi ? ngayVN(d.hoat_dong.lan_cuoi) : '', (d.canh_bao || []).join('; ')]),
+            ky: [['GIẢNG VIÊN HƯỚNG DẪN', '(Ký, ghi rõ họ tên)', r.gv.ho_ten]] })] }, 'Danh sách nhóm đồ án'); } catch (e) { toast(e.message, true); }
+        nut.disabled = false; };
+    };
+    ve();
+  }
   // Thiết bị phòng tôi quản lý (GV): mỗi phòng một thẻ – bảng thiết bị (tìm), file danh sách thiết bị (in / Excel), phiếu kiểm kê, kiểm kê trên điện thoại
   async function inDsTB(p, nut) {
     if (!p) return;
@@ -1277,6 +1333,7 @@
       if (p[0] === 'ho-so') return trangHoSo(false);
       if (p[0] === 'don-cua-toi') return await trangDonCuaToi();
       if (p[0] === 'phong-toi') return await trangPhongToi();
+      if (p[0] === 'nhom-hd') return await trangNhomHD();
       if (p[0] === 'kiem-ke') return await trangKiemKe(decodeURIComponent(p[1] || '').toUpperCase());
       if (p[0] === 'bieu-mau') return trangBieuMau();
       if (p[0] === 'noi-quy') return await trangNoiQuy();
