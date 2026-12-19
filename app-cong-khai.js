@@ -243,7 +243,8 @@
       '<a class="tile t2" href="#/bieu-mau">' + bieu('mau') + '<span><b>Biểu mẫu PTN</b><br><span class="note">Mẫu đơn, phiếu trống</span></span></a>' +
       '<a class="tile t2" href="#/noi-quy">' + bieu('noi_quy') + '<span><b>Nội quy – quy định</b><br><span class="note">' + (S.nqCho ? '<b style="color:var(--bad,#B42318)">' + S.nqCho + ' tài liệu cần xác nhận</b>' : 'Quy định PTN, an toàn – PCCC') + '</span></span></a>' +
       (ngGui().doi_tuong === 'Giảng viên' ? '<a class="tile t2" href="#/phong-toi">' + bieu('phong_toi') + '<span><b>Thiết bị phòng tôi quản lý</b><br><span class="note">Danh sách, file in / Excel, kiểm kê</span></span></a>' +
-        '<a class="tile t2" href="#/nhom-hd">' + bieu('nhom_hd') + '<span><b>Nhóm đồ án của tôi</b><br><span class="note">Nhóm KLTN, đồ án, NCKH Thầy/Cô hướng dẫn</span></span></a>' : '') + '</div>' +
+        '<a class="tile t2" href="#/nhom-hd">' + bieu('nhom_hd') + '<span><b>Nhóm đồ án của tôi</b><br><span class="note">Nhóm KLTN, đồ án, NCKH Thầy/Cô hướng dẫn</span></span></a>' : '') +
+      (ngGui().doi_tuong === 'Sinh viên' ? '<a class="tile t2" href="#/nhom-sv">' + bieu('nhom_hd') + '<span><b>Tiến độ đề tài của tôi</b><br><span class="note">Mốc tiến độ, nhật ký thí nghiệm</span></span></a>' : '') + '</div>' +
       (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? '' : '<div class="card note" style="margin-top:14px"><b>Cài như ứng dụng:</b> iPhone (Safari): bấm Chia sẻ → <i>Thêm vào MH chính</i>. Android (Chrome): bấm ⋮ → <i>Thêm vào màn hình chính</i>.</div>') +
       '<p class="note" style="text-align:center;margin-top:18px"><a href="' + (DEMO ? 'quan-ly/chay-thu.html' : 'quan-ly/') + '">Cán bộ PTN đăng nhập</a></p>';
     M(h); veDongTB();
@@ -907,9 +908,11 @@
         '<div style="font-weight:700;margin-top:8px">Hoạt động tại PTN</div><div class="note">' + (hd.so_buoi ? 'Đã đăng ký vào PTN ' + hd.so_buoi + ' buổi (' + ngayVN(hd.lan_dau) + ' – ' + ngayVN(hd.lan_cuoi) + ')' : 'Chưa có lượt mượn phòng, thiết bị nào gắn với hồ sơ') + '</div>' +
         ((hd.thiet_bi || []).length ? '<div class="note">Thiết bị đã dùng: ' + hd.thiet_bi.slice(0, 6).map(t => esc(t.ten) + ' (' + t.so_lan + ')').join('; ') + '</div>' : '') +
         ((d.no || []).length ? '<div class="note" style="color:#B42318">Còn nợ: ' + d.no.map(esc).join('; ') + '</div>' : '') +
+        (d.tien_do ? '<div style="font-weight:700;margin-top:8px">Tiến độ</div><div class="note">Mốc đạt ' + d.tien_do.moc_dat + ' / ' + d.tien_do.so_moc + ' · nhật ký ' + d.tien_do.so_nk + ' lần' + (d.tien_do.nk_cuoi ? ' (gần nhất ' + ngayVN(d.tien_do.nk_cuoi) + ')' : '') +
+          (d.tien_do.nk_chua_nx ? ' · <b style="color:#1C47B4">' + d.tien_do.nk_chua_nx + ' chưa nhận xét</b>' : '') + '</div>' : '') +
         '<div class="note" style="margin-top:8px">' + (xn ? '✓ Thầy/Cô đã xác nhận hướng dẫn ' + ngayVN(xn.tg) : HS_CHO_CK.indexOf(d.trang_thai) >= 0 ? '<b style="color:#9A6200">Chưa xác nhận hướng dẫn</b>' : '') + '</div>' +
         (dn ? '<div class="note" style="color:#1C47B4;font-weight:600">Đã gửi PTN đề nghị ' + (dn.loai === 'gia_han' ? 'gia hạn đến ' + ngayVN(dn.den_ngay) : 'kết thúc đề tài') + ' (' + ngayVN(dn.tg) + ') – chờ PTN xử lý</div>' : '') +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><a class="nho" href="#/tien-do/' + esc(d.id) + '">📈 Tiến độ, nhật ký</a>' +
         (!xn && HS_CHO_CK.indexOf(d.trang_thai) >= 0 ? '<button type="button" class="nho" data-nh-xn="' + esc(d.id) + '">✓ Xác nhận hướng dẫn nhóm</button>' : '') +
         (!dn && HS_DANG_CK.indexOf(d.trang_thai) >= 0 ? '<button type="button" class="nho o" data-nh-gh="' + esc(d.id) + '">Đề nghị gia hạn</button><button type="button" class="nho o" data-nh-kt="' + esc(d.id) + '">Đề nghị kết thúc</button>' : '') +
         (dn ? '<button type="button" class="nho o" data-nh-huy="' + esc(d.id) + '">Hủy đề nghị</button>' : '') + '</div></div>';
@@ -938,6 +941,86 @@
             ky: [['GIẢNG VIÊN HƯỚNG DẪN', '(Ký, ghi rõ họ tên)', r.gv.ho_ten]] })] }, 'Danh sách nhóm đồ án'); } catch (e) { toast(e.message, true); }
         nut.disabled = false; };
     };
+    ve();
+  }
+  // Tiến độ đề tài (#/tien-do/<mã hồ sơ>): GVHD đặt mốc, đánh giá, nhận xét nhật ký; SV trong nhóm báo xong mốc, ghi nhật ký thí nghiệm (ảnh nén trên máy)
+  const hnCK = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  function nenAnh(file) {
+    return new Promise((ok, loi) => { const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); let q = 0.72, d = c.toDataURL('image/jpeg', q); while (d.length > 520000 && q > 0.3) { q -= 0.12; d = c.toDataURL('image/jpeg', q); }
+        URL.revokeObjectURL(url); ok({ ten: String(file.name || 'anh').replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', b64: d.split(',')[1] }); };
+      img.onerror = () => { URL.revokeObjectURL(url); loi(new Error('Không đọc được ảnh – chọn ảnh JPG / PNG')); }; img.src = url; });
+  }
+  async function trangNhomSV() {
+    const r = await api('ck_nhom_sv', { khoa: may().khoa }), ds = r.ds || [];
+    M('<h2>Tiến độ đề tài của tôi</h2><p class="note">Các hồ sơ đề tài (QR7) bạn là thành viên. Mở để xem mốc tiến độ GVHD đặt, báo đã xong mốc và ghi nhật ký thí nghiệm.</p>' +
+      (ds.length ? ds.map(d => { const t = d.tien_do || {};
+        return '<a class="card" style="display:block;text-decoration:none;color:inherit;margin-bottom:10px" href="#/tien-do/' + esc(d.id) + '"><b>' + esc(d.ten) + '</b><div class="note">' + esc(d.ten_loai) + ' · ' + esc(d.id) + ' · GVHD ' + esc(d.gvhd || '') + ' · ' + esc(d.trang_thai) + '</div>' +
+          '<div class="note">Mốc đạt ' + (t.moc_dat || 0) + ' / ' + (t.so_moc || 0) + (t.moc_qua_han && t.moc_qua_han.length ? ' · <b style="color:#B42318">quá hạn: ' + t.moc_qua_han.map(esc).join(', ') + '</b>' : '') + ' · ' + (t.so_nk || 0) + ' lần ghi nhật ký' + (t.nk_cuoi ? ' (gần nhất ' + ngayVN(t.nk_cuoi) + ')' : '') + '</div></a>'; }).join('')
+        : '<div class="card note">Bạn chưa có tên trong hồ sơ đề tài nào. Nhóm tạo hồ sơ ở QR7; thành viên phải có đúng MSSV trong hồ sơ.</div>') + '<a class="btn o" href="#/">‹ Về trang chủ</a>');
+  }
+  async function trangTienDo(id) {
+    const r = await api('ck_tien_do', { khoa: may().khoa, id }), gv = r.vai === 'gv', h = r.hs, hn = hnCK(), mo = ['Từ chối', 'Đã đóng'].indexOf(h.trang_thai) < 0;
+    let moc = r.moc, nk = r.nk, sua = false;
+    const mauDG = (t) => t === 'Đạt' ? '#1B7A3D' : t === 'Chưa đạt' ? '#B42318' : '#6B7280';
+    const goi = async (b, act, x, msg) => { if (b) b.disabled = true; try { const k = await api(act, Object.assign({ khoa: may().khoa, id }, x)); if (k.moc) moc = k.moc; if (k.nk) nk = k.nk; if (msg) toast(msg); ve(); } catch (e) { toast(e.message, true); if (b) b.disabled = false; } };
+    const veMoc = () => !moc.length && !sua ? '<div class="note">' + (gv ? 'Chưa có mốc. Tạo theo khung chung (' + r.khung.length + ' mốc, hạn chia đều theo thời gian đề tài) rồi sửa nếu cần.' : 'GVHD chưa đặt mốc tiến độ.') + '</div>' +
+        (gv && mo ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="nho" id="td-khung">Tạo ' + r.khung.length + ' mốc theo khung chung</button><button type="button" class="nho o" id="td-tu-nhap">Tự nhập mốc</button></div>' : '')
+      : sua ? '<div id="td-sua">' + (moc.length ? moc : [{ ten: '', han: '' }]).map((m, i) => '<div class="dong-don" data-mr="' + esc(m.id || '') + '"><input value="' + esc(m.ten) + '" placeholder="Tên mốc" style="flex:1;min-width:150px"><input type="date" value="' + esc(m.han || '') + '"><button type="button" class="nho o" data-mx>✕</button></div>').join('') + '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="nho o" id="td-them">+ Thêm mốc</button><button type="button" class="nho" id="td-luu">Lưu danh sách mốc</button><button type="button" class="nho o" id="td-huy">Hủy</button></div>'
+      : moc.map((m, i) => { const qua = m.han && m.han < hn && m.trang_thai !== 'Đạt';
+        return '<div style="border-bottom:1px solid #EEF1F6;padding:8px 0"><div class="dong-don" style="border:0;padding:0"><span><b>' + (i + 1) + '. ' + esc(m.ten) + '</b>' + (m.han ? '<span class="note" style="' + (qua ? 'color:#B42318;font-weight:700' : '') + '"> · hạn ' + ngayVN(m.han) + (qua ? ' (quá hạn)' : '') + '</span>' : '') + '</span>' +
+          '<span class="note" style="font-weight:700;color:' + mauDG(m.trang_thai) + '">' + esc(m.trang_thai || 'Chưa đánh giá') + '</span></div>' +
+          (m.sv_bao ? '<div class="note">SV báo đã xong: ' + esc(m.sv_bao.ho_ten) + ', ' + ngayVN(m.sv_bao.tg) + '</div>' : '') + (m.nhan_xet ? '<div class="note">GVHD: ' + esc(m.nhan_xet) + '</div>' : '') +
+          (gv && mo ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><select data-dg="' + esc(m.id) + '">' + r.dg.map(t => '<option' + (t === (m.trang_thai || 'Chưa đánh giá') ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
+            '<input data-nxm="' + esc(m.id) + '" value="' + esc(m.nhan_xet || '') + '" placeholder="Nhận xét" style="flex:1;min-width:140px"><button type="button" class="nho" data-dg-luu="' + esc(m.id) + '">Lưu</button></div>' : '') +
+          (!gv && mo && m.trang_thai !== 'Đạt' ? '<button type="button" class="nho o" style="margin-top:4px" data-bao="' + esc(m.id) + '"' + (m.sv_bao ? ' data-bo="1">Bỏ báo đã xong' : '>Báo đã xong') + '</button>' : '') + '</div>'; }).join('') +
+        (gv && mo ? '<button type="button" class="nho o" style="margin-top:8px" id="td-sua-moc">✎ Sửa danh sách mốc</button>' : '');
+    const veNK = () => (!gv && mo ? '<div class="card" style="background:#F7FAFF"><b>Ghi nhật ký buổi làm</b><label class="note" style="display:block;margin-top:6px">Ngày làm <input type="date" id="nk-ngay" value="' + hn + '" max="' + hn + '"></label>' +
+        '<textarea id="nk-nd" rows="3" placeholder="Nội dung đã thực hiện (thí nghiệm, phương pháp, mẫu…)" style="width:100%;box-sizing:border-box;margin-top:6px"></textarea>' +
+        '<textarea id="nk-kq" rows="2" placeholder="Kết quả, nhận định (nếu có)" style="width:100%;box-sizing:border-box;margin-top:6px"></textarea>' +
+        '<label class="note" style="display:block;margin-top:6px">Ảnh kết quả (không bắt buộc, 1 ảnh – tự nén) <input type="file" id="nk-anh" accept="image/*"></label><button type="button" class="nho" style="margin-top:8px" id="nk-gui">Lưu nhật ký</button></div>' : '') +
+      (nk.length ? nk.map(k => '<div style="border-bottom:1px solid #EEF1F6;padding:8px 0"><div><b>' + ngayVN(k.ngay) + '</b> · ' + esc(k.ho_ten) + '</div><div style="white-space:pre-line">' + esc(k.noi_dung) + '</div>' +
+          (k.ket_qua ? '<div class="note" style="white-space:pre-line">Kết quả: ' + esc(k.ket_qua) + '</div>' : '') + (k.anh ? '<button type="button" class="nho o" data-anh="' + esc(k.id) + '">🖼 Xem ảnh</button>' : '') +
+          (k.nhan_xet ? '<div class="note" style="color:#1C47B4">GVHD nhận xét (' + ngayVN(k.nx_tg) + '): ' + esc(k.nhan_xet) + '</div>' : '') +
+          (gv ? '<div style="display:flex;gap:6px;margin-top:4px"><input data-nxk="' + esc(k.id) + '" value="' + esc(k.nhan_xet || '') + '" placeholder="Nhận xét" style="flex:1"><button type="button" class="nho" data-nxk-luu="' + esc(k.id) + '">' + (k.nhan_xet ? 'Sửa' : 'Nhận xét') + '</button></div>' : '') +
+          (!gv && !k.nhan_xet && k.ma_so === r.toi.ma_so ? '<button type="button" class="nho o" data-nk-xoa="' + esc(k.id) + '">Xóa</button>' : '') + '</div>').join('') : '<div class="note">Chưa có nhật ký.</div>');
+    function ve() {
+      M('<h2>Tiến độ đề tài</h2><div class="card"><b>' + esc(h.ten) + '</b><div class="note">' + esc(h.ten_loai) + ' · ' + esc(h.id) + (h.tu_ngay ? ' · ' + ngayVN(h.tu_ngay) + ' – ' + ngayVN(h.den_ngay) : '') + ' · ' + esc(h.trang_thai) + '</div>' +
+        '<div class="note">GVHD: ' + esc(h.gvhd || '') + ' · SV: ' + h.nhom.map(m => esc(m.ho_ten) + ' (' + esc(m.ma_so) + ')').join(', ') + '</div>' +
+        '<button type="button" class="nho o" style="margin-top:8px" id="td-in">📄 Tiến độ và nhật ký (in / Excel)</button></div>' +
+        '<div class="card"><b>Mốc tiến độ</b> <span class="note">– đạt ' + moc.filter(m => m.trang_thai === 'Đạt').length + ' / ' + moc.length + '</span>' + veMoc() + '</div>' +
+        '<div class="card"><b>Nhật ký thí nghiệm (' + nk.length + ')</b>' + veNK() + '</div><a class="btn o" href="' + (gv ? '#/nhom-hd' : '#/nhom-sv') + '">‹ ' + (gv ? 'Nhóm đồ án của tôi' : 'Tiến độ đề tài của tôi') + '</a>');
+      const q = (s) => document.querySelector(s), qa = (s) => document.querySelectorAll(s);
+      if (q('#td-khung')) q('#td-khung').onclick = (e) => goi(e.target, 'ck_moc_luu', { khung: 1 }, 'Đã tạo mốc');
+      if (q('#td-tu-nhap')) q('#td-tu-nhap').onclick = () => { sua = true; ve(); };
+      if (q('#td-sua-moc')) q('#td-sua-moc').onclick = () => { sua = true; ve(); };
+      if (q('#td-huy')) q('#td-huy').onclick = () => { sua = false; ve(); };
+      if (q('#td-them')) q('#td-them').onclick = () => { q('#td-sua').insertAdjacentHTML('beforeend', '<div class="dong-don" data-mr=""><input placeholder="Tên mốc" style="flex:1;min-width:150px"><input type="date"><button type="button" class="nho o" data-mx>✕</button></div>'); ganXoaMoc(); };
+      const ganXoaMoc = () => qa('[data-mx]').forEach(b => { b.onclick = () => b.closest('[data-mr]').remove(); }); ganXoaMoc();
+      if (q('#td-luu')) q('#td-luu').onclick = (e) => { const ds = [...qa('#td-sua [data-mr]')].map(d => { const i = d.querySelectorAll('input'); return { id: d.dataset.mr, ten: i[0].value.trim(), han: i[1].value }; }).filter(m => m.ten);
+        if (moc.length > ds.length && !confirm('Xóa ' + (moc.length - ds.length) + ' mốc (kèm đánh giá của mốc đó)?')) return; sua = false; goi(e.target, 'ck_moc_luu', { ds }, 'Đã lưu mốc'); };
+      qa('[data-dg-luu]').forEach(b => { b.onclick = () => { const m = b.dataset.dgLuu; goi(b, 'ck_moc_dg', { moc: m, trang_thai: q('[data-dg="' + m + '"]').value, nhan_xet: q('[data-nxm="' + m + '"]').value.trim() }, 'Đã lưu đánh giá'); }; });
+      qa('[data-bao]').forEach(b => { b.onclick = () => goi(b, 'ck_moc_bao', { moc: b.dataset.bao, bo: b.dataset.bo ? 1 : 0 }, b.dataset.bo ? 'Đã bỏ báo' : 'Đã báo GVHD'); });
+      qa('[data-nxk-luu]').forEach(b => { b.onclick = () => goi(b, 'ck_nk_nx', { nk: b.dataset.nxkLuu, nhan_xet: q('[data-nxk="' + b.dataset.nxkLuu + '"]').value.trim() }, 'Đã lưu nhận xét'); });
+      qa('[data-nk-xoa]').forEach(b => { b.onclick = () => { if (confirm('Xóa dòng nhật ký này?')) goi(b, 'ck_nk_xoa', { nk: b.dataset.nkXoa }, 'Đã xóa'); }; });
+      qa('[data-anh]').forEach(b => { b.onclick = async () => { b.disabled = true; try { const f = await api('ck_nk_anh', { khoa: may().khoa, id, nk: b.dataset.anh });
+        const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;align-items:center;justify-content:center'; d.innerHTML = '<img style="max-width:96vw;max-height:90vh" src="data:' + f.mime + ';base64,' + f.b64 + '">'; d.onclick = () => d.remove(); document.body.appendChild(d); }
+        catch (e) { toast(e.message, true); } b.disabled = false; }; });
+      if (q('#nk-gui')) q('#nk-gui').onclick = async (e) => { const b = e.target, f = q('#nk-anh').files[0]; let anh = null;
+        if (q('#nk-nd').value.trim().length < 5) return toast('Ghi nội dung đã thực hiện', true);
+        if (f) { try { anh = await nenAnh(f); } catch (err) { return toast(err.message, true); } }
+        goi(b, 'ck_nk_gui', { ngay: q('#nk-ngay').value, noi_dung: q('#nk-nd').value.trim(), ket_qua: q('#nk-kq').value.trim(), anh }, 'Đã lưu nhật ký'); };
+      q('#td-in').onclick = async () => { const b = q('#td-in'); b.disabled = true;
+        try { if (!window.PTN_IN) await napJS('quan-ly/xuat-file.js');
+          const ky = [['GIẢNG VIÊN HƯỚNG DẪN', '(Ký, ghi rõ họ tên)', h.gvhd || '']], phu = h.ten + ' – ' + h.id + ' – SV: ' + h.nhom.map(m => m.ho_ten).join(', ');
+          xemInTL({ ten: 'Tien do ' + h.id, trang: [window.PTN_IN.bieuMau({ ten: 'Moc tien do', tieuDe: 'BẢNG THEO DÕI TIẾN ĐỘ ĐỀ TÀI', phuDe: phu, cot: ['Mốc', 'Hạn', 'Đánh giá', 'Nhận xét GVHD', 'SV báo xong'],
+            dong: moc.map(m => [m.ten, m.han ? ngayVN(m.han) : '', m.trang_thai || '', m.nhan_xet || '', m.sv_bao ? m.sv_bao.ho_ten + ' ' + ngayVN(m.sv_bao.tg) : '']), ky }),
+            window.PTN_IN.bieuMau({ ten: 'Nhat ky', tieuDe: 'NHẬT KÝ THÍ NGHIỆM', phuDe: phu, cot: ['Ngày', 'Người ghi', 'Nội dung', 'Kết quả', 'Nhận xét GVHD'],
+              dong: nk.slice().reverse().map(k => [ngayVN(k.ngay), k.ho_ten, k.noi_dung, k.ket_qua || '', k.nhan_xet || '']), ky })] }, 'Tiến độ đề tài'); } catch (e) { toast(e.message, true); }
+        b.disabled = false; };
+    }
     ve();
   }
   // Thiết bị phòng tôi quản lý (GV): mỗi phòng một thẻ – bảng thiết bị (tìm), file danh sách thiết bị (in / Excel), phiếu kiểm kê, kiểm kê trên điện thoại
@@ -1334,6 +1417,8 @@
       if (p[0] === 'don-cua-toi') return await trangDonCuaToi();
       if (p[0] === 'phong-toi') return await trangPhongToi();
       if (p[0] === 'nhom-hd') return await trangNhomHD();
+      if (p[0] === 'nhom-sv') return await trangNhomSV();
+      if (p[0] === 'tien-do' && p[1]) return await trangTienDo(decodeURIComponent(p[1]));
       if (p[0] === 'kiem-ke') return await trangKiemKe(decodeURIComponent(p[1] || '').toUpperCase());
       if (p[0] === 'bieu-mau') return trangBieuMau();
       if (p[0] === 'noi-quy') return await trangNoiQuy();
