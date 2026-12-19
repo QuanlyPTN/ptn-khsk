@@ -302,8 +302,9 @@
 
   // ---------------- Hồ sơ đề tài ----------------
   async function manDeTai(p) {
+    if (p[1] === 'thong-ke') return manTKHS();
     if (p[1]) return manHoSo(decodeURIComponent(p[1]));
-    const nd = trang('Hồ sơ đề tài KLTN – NCKH (QR7)', '<a class="btn o sm" href="#/don/QR7">🌙 Thí nghiệm ngoài giờ (đơn đăng ký đợt)</a>');
+    const nd = trang('Hồ sơ đề tài KLTN – NCKH (QR7)', '<a class="btn o sm" href="#/de-tai/thong-ke">📊 Thống kê theo GVHD – bộ môn</a><a class="btn o sm" href="#/don/QR7">🌙 Thí nghiệm ngoài giờ (đơn đăng ký đợt)</a>');
     const ds = await api('hs_ds');
     nd.innerHTML = '<div class="tools"><input type="search" id="q" placeholder="Tìm mã, tên đề tài, GVHD, MSSV…"><select id="f-tt"><option value="chua">Chưa đóng</option>' + S.dm.trang_thai_hs.map(t => '<option>' + esc(t) + '</option>').join('') + '<option value="">Tất cả</option></select>' +
       '<select id="f-th" title="Tháng tạo hồ sơ"><option value="">Tất cả các tháng (' + ds.length + ')</option>' + thangDon(ds).map(t => '<option value="' + t + '">Tháng ' + t.slice(5) + '/' + t.slice(0, 4) + ' (' + ds.filter(x => String(x.tg).slice(0, 7) === t).length + ')</option>').join('') + '</select>' +
@@ -336,6 +337,22 @@
         cot: [{ ten: 'STT', rong: 5, can: 'c' }, { ten: 'MÃ HỒ SƠ', rong: 12 }, { ten: 'NGÀY TẠO', rong: 11 }, { ten: 'ĐỀ TÀI', rong: 34 }, { ten: 'LOẠI', rong: 14 }, { ten: 'NHÓM (HỌ TÊN – MSSV)', rong: 30 }, { ten: 'GVHD', rong: 18 }, { ten: 'PHÒNG – THỜI GIAN', rong: 22 }, { ten: 'TRẠNG THÁI', rong: 16 }],
         dong: l.map((x, i) => [i + 1, x.id, ngayVN(x.tg), x.ten, x.ten_loai, x.nhom.map(m => m.ho_ten + ' – ' + m.ma_so).join('\n'), x.gvhd, [x.phong, x.den_ngay ? ngayVN(x.tu_ngay) + ' → ' + ngayVN(x.den_ngay) : ''].filter(Boolean).join('\n'), x.trang_thai]) })] }); };
   }
+  // Thống kê nhóm đồ án theo GVHD / bộ môn (mốc tiến độ, nhật ký, lịch hẹn – 31_NhomDoAn.gs hsThongKe); bảng in / Excel bằng nút chung của trang
+  async function manTKHS() {
+    const nd = trang('Thống kê nhóm đồ án theo GVHD – bộ môn', '', '<a href="#/de-tai">Hồ sơ đề tài</a> ›');
+    const r = await api('hs_tk'), pt = (a, b) => b ? Math.round(a * 100 / b) + '%' : '–';
+    const tong = r.gv.reduce((a, g) => ({ nhom: a.nhom + g.nhom, dang: a.dang + g.dang, can: a.can + g.can_chu_y }), { nhom: 0, dang: 0, can: 0 });
+    nd.innerHTML = '<div class="grid g4"><div class="stat"><div class="n">' + r.tong_hs + '</div><div class="l">Hồ sơ (trừ từ chối)</div></div><div class="stat"><div class="n">' + r.gv.length + '</div><div class="l">GVHD có tài khoản</div></div>' +
+      '<div class="stat"><div class="n">' + tong.dang + '</div><div class="l">Nhóm đang thực hiện</div></div><div class="stat' + (tong.can ? ' bad' : '') + '"><div class="n">' + tong.can + '</div><div class="l">Nhóm cần chú ý</div></div></div>' +
+      '<p class="note">Nhóm cần chú ý: đang thực hiện mà có mốc quá hạn chưa đạt, đã quá ngày kết thúc, hoặc 14 ngày không ghi nhật ký. Tỷ lệ đạt = mốc đạt / tổng số mốc GVHD đã đặt.</p>' +
+      '<div class="card"><h2>Theo bộ môn</h2><div class="tbl-wrap"><table><thead><tr><th>Bộ môn</th><th>GVHD</th><th>Nhóm</th><th>Đang thực hiện</th><th>Sinh viên</th><th>Mốc đạt / tổng</th><th>Tỷ lệ đạt</th><th>Mốc quá hạn</th><th>Lần ghi nhật ký</th><th>Nhóm cần chú ý</th></tr></thead><tbody>' +
+      r.bo_mon.map(b => '<tr><td>' + esc(b.bo_mon) + '</td><td class="num">' + b.gv + '</td><td class="num">' + b.nhom + '</td><td class="num">' + b.dang + '</td><td class="num">' + b.sv + '</td><td>' + b.moc_dat + ' / ' + b.moc + '</td><td>' + pt(b.moc_dat, b.moc) + '</td><td class="num">' + b.moc_qua_han + '</td><td class="num">' + b.nk + '</td><td class="num">' + b.can_chu_y + '</td></tr>').join('') + '</tbody></table></div></div>' +
+      '<div class="card"><h2>Theo giảng viên hướng dẫn</h2><div class="tbl-wrap"><table><thead><tr><th>GVHD</th><th>Bộ môn</th><th>Nhóm</th><th>Đang thực hiện</th><th>Đã đóng</th><th>Sinh viên</th><th>Mốc đạt / tổng</th><th>Mốc quá hạn</th><th>Nhật ký</th><th>Chưa nhận xét</th><th>Lịch hẹn</th><th>Nhật ký gần nhất</th><th>Cần chú ý</th></tr></thead><tbody>' +
+      (r.gv.length ? r.gv.map(g => '<tr><td>' + esc(g.ho_ten) + '<div class="note">' + esc(g.ma_so) + '</div></td><td>' + esc(g.bo_mon) + '</td><td class="num">' + g.nhom + '</td><td class="num">' + g.dang + '</td><td class="num">' + g.dong + '</td><td class="num">' + g.sv + '</td><td>' + g.moc_dat + ' / ' + g.moc + '</td><td class="num">' + g.moc_qua_han + '</td><td class="num">' + g.nk + '</td><td class="num">' + g.nk_chua_nx + '</td><td class="num">' + g.hen + '</td><td>' + (g.nk_cuoi ? ngayVN(g.nk_cuoi) : '') + '</td><td>' + (g.can_chu_y ? '<span class="tag t-bad">' + g.can_chu_y + '</span>' : '') + '</td></tr>').join('') : '<tr><td colspan="13" class="note">Chưa có hồ sơ nào khớp tài khoản GV.</td></tr>') + '</tbody></table></div></div>' +
+      (r.chua_khop.length ? '<div class="card"><h2>Hồ sơ chưa khớp tài khoản GV (' + r.chua_khop.length + ')</h2><p class="note">Không tính vào thống kê. Vào Hồ sơ đề tài, lọc "GVHD chưa khớp tài khoản" để gán GVHD hàng loạt.</p><div class="tbl-wrap"><table><thead><tr><th>Mã</th><th>Đề tài</th><th>GVHD ghi trong hồ sơ</th></tr></thead><tbody>' +
+        r.chua_khop.map(h => '<tr class="click" data-href="#/de-tai/' + esc(h.id) + '"><td class="mono">' + esc(h.id) + '</td><td>' + esc(h.ten) + '</td><td>' + esc(h.gvhd) + '</td></tr>').join('') + '</tbody></table></div></div>' : '');
+    ganLink(nd);
+  }
   async function manHoSo(id) {
     const nd = trang('Hồ sơ ' + esc(id), '', '<a href="#/de-tai">Hồ sơ đề tài</a> ›');
     const x = await api('hs_ct', { id }), tt = x.trang_thai, dang = ['Đã duyệt – đang thực hiện', 'Gia hạn', 'Chờ trả đồ'].indexOf(tt) >= 0;
@@ -364,8 +381,9 @@
         '<p class="note">Gia hạn, chuyển chờ trả đồ hoặc đóng hồ sơ thì đề nghị tự được bỏ.</p></div>' : '') +
       (x.con_no.length ? '<div class="card" style="border-color:#E7B4B0"><h2 style="color:var(--bad)">Còn nợ – chưa đóng được hồ sơ</h2>' + x.con_no.map(c => '<div>• ' + esc(c) + '</div>').join('') + '</div>' : (dang ? '<div class="card"><span class="tag t-ok">✓ Không còn nợ đồ – có thể đóng hồ sơ</span></div>' : '')) +
       (x.dung_cu.length || x.bb_ct ? '<div class="card" id="the-dc"></div>' : '') +
-      ((x.moc || []).length || (x.nk || []).length ? '<div class="card"><h2>Tiến độ – nhật ký (GVHD, SV cập nhật ở trang dùng chung)</h2>' +
+      ((x.moc || []).length || (x.nk || []).length || (x.hen || []).length ? '<div class="card"><h2>Tiến độ – nhật ký (GVHD, SV cập nhật ở trang dùng chung)</h2>' +
         ((x.moc || []).length ? '<div class="note">Mốc đạt ' + x.moc.filter(m => m.trang_thai === 'Đạt').length + ' / ' + x.moc.length + '</div>' + x.moc.map((m, i) => '<div>' + (i + 1) + '. ' + esc(m.ten) + (m.han ? ' <span class="note">· hạn ' + ngayVN(m.han) + '</span>' : '') + ' – <b>' + esc(m.trang_thai || 'Chưa đánh giá') + '</b>' + (m.nhan_xet ? '<div class="note">' + esc(m.nhan_xet) + '</div>' : '') + '</div>').join('') : '<div class="note">GVHD chưa đặt mốc.</div>') +
+        ((x.hen || []).length ? '<div style="margin-top:8px;font-weight:600">Lịch hẹn GVHD (' + x.hen.length + ')</div>' + x.hen.slice(0, 5).map(k => '<div class="note">' + ngayVN(k.ngay) + (k.gio ? ' ' + esc(k.gio) : '') + ' · ' + esc(k.dia_diem) + ' – <b>' + esc(k.trang_thai) + '</b>' + (k.ket_qua ? ': ' + esc(k.ket_qua) : '') + '</div>').join('') : '') +
         '<div style="margin-top:8px;font-weight:600">Nhật ký thí nghiệm (' + (x.nk || []).length + ')</div>' + (x.nk || []).slice(0, 10).map(k => '<div class="note">' + ngayVN(k.ngay) + ' · ' + esc(k.ho_ten) + ': ' + esc(String(k.noi_dung).slice(0, 160)) + (k.anh ? ' 🖼' : '') + (k.nhan_xet ? ' <i>– GVHD: ' + esc(k.nhan_xet) + '</i>' : '') + '</div>').join('') + '</div>' : '') +
       '<div class="card"><h2>Tệp (' + x.tep.length + ')</h2>' + (x.tep.length ? '<ul class="files">' + x.tep.map(f => '<li><span>📄 ' + esc(f.ten) + '<br><span class="note">' + esc((f.mo_ta || '') + ' · ' + ngayVN(f.tao)) + '</span></span><button class="btn o sm" data-tai="' + esc(f.id) + '">Tải về</button></li>').join('') + '</ul>' : '<div class="note">Chưa có. Có thể đính kèm ảnh / scan đơn đã ký, minh chứng đề tài.</div>') + '</div>' +
       '<div class="card"><h2>Đơn liên quan của nhóm (' + x.don_lien_quan.length + ')</h2>' + (x.so_qr5 ? '<p class="note">' + x.so_qr5 + ' lượt nhật ký sử dụng QR5 của nhóm (xem ở Dashboard thiết bị).</p>' : '') + (x.don_lien_quan.length ? x.don_lien_quan.map(d => '<div><a href="#/don/' + d.qr + '/' + esc(d.id) + '">' + d.qr + ' ' + esc(d.id) + '</a> · ' + esc(d.ho_ten) + ' · ' + ngayVN(d.tg) + ' ' + tagTT(d.trang_thai) + '</div>').join('') : '<div class="note">Không có.</div>') + '</div>' +

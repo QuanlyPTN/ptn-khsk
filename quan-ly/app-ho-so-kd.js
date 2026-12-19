@@ -48,6 +48,12 @@
       async (k) => { const ds = (await api('hs_ds')).filter(h => trong(h.tu_ngay || h.tg, k.tu, k.den) || trong(h.den_ngay, k.tu, k.den));
         return { tieuDe: 'DANH SÁCH ĐỀ TÀI KLTN – NCKH SỬ DỤNG PHÒNG THÍ NGHIỆM', cot: ['Mã hồ sơ', 'Loại', 'Tên đề tài', 'GVHD', 'Sinh viên', 'Phòng', 'Thiết bị', 'Từ ngày', 'Đến ngày', 'Trạng thái'],
           dong: ds.map(h => [h.id, h.ten_loai, h.ten, h.gvhd, (h.nhom || []).map(n => n.ho_ten || n.ten || '').filter(Boolean).join(', '), (h.phong_ds || []).map(p => p.ma).join(', '), (h.ten_tb || []).join('; '), ngay(h.tu_ngay), ngay(h.den_ngay), h.trang_thai]) }; }],
+    ['tien-do-nhom', 'Phòng thí nghiệm, phòng thực hành', 'Tiến độ nhóm đồ án, KLTN, NCKH theo GVHD', 'Từng GVHD: số nhóm, sinh viên, mốc tiến độ đạt / quá hạn, số lần ghi nhật ký thí nghiệm, lịch gặp nhóm, nhóm cần chú ý',
+      async () => { const r = await api('hs_tk'), pt = (a, b) => b ? Math.round(a * 100 / b) + '%' : '';
+        return { tieuDe: 'THỐNG KÊ TIẾN ĐỘ NHÓM ĐỒ ÁN, KHÓA LUẬN, NCKH THEO GIẢNG VIÊN HƯỚNG DẪN', cot: ['GVHD', 'Bộ môn', { ten: 'Số nhóm', so: 1 }, { ten: 'Đang thực hiện', so: 1 }, { ten: 'Đã đóng', so: 1 }, { ten: 'Sinh viên', so: 1 },
+          { ten: 'Mốc đạt', so: 1 }, { ten: 'Tổng mốc', so: 1 }, 'Tỷ lệ đạt', { ten: 'Mốc quá hạn', so: 1 }, { ten: 'Lần ghi nhật ký', so: 1 }, { ten: 'Lịch gặp nhóm', so: 1 }, { ten: 'Nhóm cần chú ý', so: 1 }],
+          dong: r.gv.map(g => [g.ho_ten, g.bo_mon, g.nhom, g.dang, g.dong, g.sv, g.moc_dat, g.moc, pt(g.moc_dat, g.moc), g.moc_qua_han, g.nk, g.hen, g.can_chu_y]),
+          ghiChu: 'Mốc tiến độ, nhật ký thí nghiệm, lịch gặp do GVHD và sinh viên cập nhật ở trang dùng chung. ' + (r.chua_khop.length ? r.chua_khop.length + ' hồ sơ chưa khớp tài khoản GV không tính vào bảng.' : '') }; }],
     ['kiem-ke', 'Thiết bị: danh mục, kiểm định, sử dụng', 'Kết quả kiểm kê thiết bị phòng (GV quản lý phòng)', 'Từng phiếu kiểm kê: phòng, đợt, GV, số thiết bị, số hỏng, số không thấy, trạng thái xử lý',
       async () => { const r = await api('kkp_ds', {}), dot = {}; (r.dot || []).forEach(d => { dot[d.id] = d.ten; });
         return { tieuDe: 'TỔNG HỢP KẾT QUẢ KIỂM KÊ THIẾT BỊ CÁC PHÒNG', cot: ['Mã phiếu', 'Phòng', 'Đợt kiểm kê', 'GV kiểm kê', 'Ngày gửi', { ten: 'Số thiết bị', so: 1 }, { ten: 'Số hỏng', so: 1 }, { ten: 'Không thấy', so: 1 }, 'Trạng thái', 'Ghi chú xử lý'],
