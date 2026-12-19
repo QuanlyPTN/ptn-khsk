@@ -244,7 +244,7 @@
       '<a class="tile t2" href="#/noi-quy">' + bieu('noi_quy') + '<span><b>Nội quy – quy định</b><br><span class="note">' + (S.nqCho ? '<b style="color:var(--bad,#B42318)">' + S.nqCho + ' tài liệu cần xác nhận</b>' : 'Quy định PTN, an toàn – PCCC') + '</span></span></a>' +
       (ngGui().doi_tuong === 'Giảng viên' ? '<a class="tile t2" href="#/phong-toi">' + bieu('phong_toi') + '<span><b>Thiết bị phòng tôi quản lý</b><br><span class="note">Danh sách, file in / Excel, kiểm kê</span></span></a>' +
         '<a class="tile t2" href="#/nhom-hd">' + bieu('nhom_hd') + '<span><b>Nhóm đồ án của tôi</b><br><span class="note">Nhóm KLTN, đồ án, NCKH Thầy/Cô hướng dẫn</span></span></a>' : '') +
-      (ngGui().doi_tuong === 'Sinh viên' ? '<a class="tile t2" href="#/nhom-sv">' + bieu('nhom_hd') + '<span><b>Tiến độ đề tài của tôi</b><br><span class="note">Mốc tiến độ, nhật ký thí nghiệm</span></span></a>' : '') + '</div>' +
+      (ngGui().doi_tuong !== 'Giảng viên' ? '<a class="tile t2" href="#/nhom-sv">' + bieu('nhom_hd') + '<span><b>Báo cáo tiến độ đề tài</b><br><span class="note">Nộp báo cáo mốc, báo cáo tuần cho GVHD</span></span></a>' : '') + '</div>' +
       (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? '' : '<div class="card note" style="margin-top:14px"><b>Cài như ứng dụng:</b> iPhone (Safari): bấm Chia sẻ → <i>Thêm vào MH chính</i>. Android (Chrome): bấm ⋮ → <i>Thêm vào màn hình chính</i>.</div>') +
       '<p class="note" style="text-align:center;margin-top:18px"><a href="' + (DEMO ? 'quan-ly/chay-thu.html' : 'quan-ly/') + '">Cán bộ PTN đăng nhập</a></p>';
     M(h); veDongTB();
@@ -910,10 +910,11 @@
         ((d.no || []).length ? '<div class="note" style="color:#B42318">Còn nợ: ' + d.no.map(esc).join('; ') + '</div>' : '') +
         (d.tien_do ? '<div style="font-weight:700;margin-top:8px">Tiến độ</div><div class="note">Mốc đạt ' + d.tien_do.moc_dat + ' / ' + d.tien_do.so_moc + ' · nhật ký ' + d.tien_do.so_nk + ' lần' + (d.tien_do.nk_cuoi ? ' (gần nhất ' + ngayVN(d.tien_do.nk_cuoi) + ')' : '') +
           (d.tien_do.nk_chua_nx ? ' · <b style="color:#1C47B4">' + d.tien_do.nk_chua_nx + ' chưa nhận xét</b>' : '') + '</div>' +
+          (d.tien_do.bc_cho ? '<div class="note" style="color:#1C47B4;font-weight:700">📥 ' + d.tien_do.bc_cho + ' báo cáo chờ Thầy/Cô xem</div>' : '') + (d.tien_do.bc_tuan ? '<div class="note">Đang yêu cầu báo cáo tuần' + (d.tien_do.bc_tuan_cuoi ? ' · lần cuối ' + ngayVN(d.tien_do.bc_tuan_cuoi) : '') + '</div>' : '') +
           (d.tien_do.hen_toi ? '<div class="note">📅 Hẹn gặp: ' + ngayVN(d.tien_do.hen_toi.ngay) + (d.tien_do.hen_toi.gio ? ' ' + esc(d.tien_do.hen_toi.gio) : '') + ' · ' + esc(d.tien_do.hen_toi.dia_diem) + '</div>' : '') : '') +
         '<div class="note" style="margin-top:8px">' + (xn ? '✓ Thầy/Cô đã xác nhận hướng dẫn ' + ngayVN(xn.tg) : HS_CHO_CK.indexOf(d.trang_thai) >= 0 ? '<b style="color:#9A6200">Chưa xác nhận hướng dẫn</b>' : '') + '</div>' +
         (dn ? '<div class="note" style="color:#1C47B4;font-weight:600">Đã gửi PTN đề nghị ' + (dn.loai === 'gia_han' ? 'gia hạn đến ' + ngayVN(dn.den_ngay) : 'kết thúc đề tài') + ' (' + ngayVN(dn.tg) + ') – chờ PTN xử lý</div>' : '') +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><a class="nho" href="#/tien-do/' + esc(d.id) + '">📈 Tiến độ, nhật ký</a>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><a class="nho" href="#/tien-do/' + esc(d.id) + '">📈 Tiến độ, báo cáo' + (d.tien_do && d.tien_do.bc_cho ? ' (' + d.tien_do.bc_cho + ' mới)' : '') + '</a>' +
         (!xn && HS_CHO_CK.indexOf(d.trang_thai) >= 0 ? '<button type="button" class="nho" data-nh-xn="' + esc(d.id) + '">✓ Xác nhận hướng dẫn nhóm</button>' : '') +
         (!dn && HS_DANG_CK.indexOf(d.trang_thai) >= 0 ? '<button type="button" class="nho o" data-nh-gh="' + esc(d.id) + '">Đề nghị gia hạn</button><button type="button" class="nho o" data-nh-kt="' + esc(d.id) + '">Đề nghị kết thúc</button>' : '') +
         (dn ? '<button type="button" class="nho o" data-nh-huy="' + esc(d.id) + '">Hủy đề nghị</button>' : '') + '</div></div>';
@@ -923,7 +924,7 @@
       M('<h2>Nhóm đồ án của tôi</h2><p class="note">Các hồ sơ đề tài (QR7) Thầy/Cô là GVHD: ' + esc(r.gv.ho_ten) + ' – ' + ds.length + ' nhóm' + (cb ? ', <b style="color:#B42318">' + cb + ' nhóm cần chú ý</b>' : '') +
         '. Không thấy nhóm của mình: báo PTN để gán đúng GVHD cho hồ sơ.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
         LOC.map(x => '<button type="button" class="nho' + (x[0] === loc ? '' : ' o') + '" data-nh-loc="' + x[0] + '">' + x[1] + ' (' + ds.filter(x[2]).length + ')</button>').join('') +
-        (ds.length ? '<button type="button" class="nho o" id="nh-in">📄 Danh sách (in / Excel)</button>' : '') + '</div>' +
+        (ds.length ? '<button type="button" class="nho o" id="nh-in">📄 Danh sách (in / Excel)</button>' : '') + '<a class="nho" href="#/khung-moc">🗂 Khung mốc – gửi đồng loạt</a></div>' +
         (l.length ? l.map(the).join('') : '<div class="card note">Không có nhóm nào' + (loc === 'tat' ? ' – chưa có hồ sơ QR7 ghi Thầy/Cô là GVHD.' : ' ở mục này.') + '</div>') +
         '<a class="btn o" href="#/">‹ Về trang chủ</a>');
       document.querySelectorAll('[data-nh-loc]').forEach(b => { b.onclick = () => { loc = S.nhomLoc = b.dataset.nhLoc; ve(); }; });
@@ -953,32 +954,102 @@
         URL.revokeObjectURL(url); ok({ ten: String(file.name || 'anh').replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', b64: d.split(',')[1] }); };
       img.onerror = () => { URL.revokeObjectURL(url); loi(new Error('Không đọc được ảnh – chọn ảnh JPG / PNG')); }; img.src = url; });
   }
+  // Khung mốc của GV (#/khung-moc): sửa một lần (tên, yêu cầu, thời điểm theo % thời gian đề tài) → gửi đồng loạt cho các nhóm; hạn tự tính theo thời gian từng nhóm
+  async function trangKhungMoc() {
+    const r = await api('ck_khung_moc', { khoa: may().khoa });
+    let ds = r.khung.ds.map(m => Object.assign({}, m)), tuDong = !!r.khung.tu_dong;
+    const chon = {}; r.nhom.forEach(n => { chon[n.id] = !n.so_moc; });
+    const hanTL = (n, ty) => { const a = n.bat_dau, z = n.den_ngay; if (!a || !z || z <= a) return ''; const t = new Date(a + 'T00:00:00'), so = Math.round((new Date(z + 'T00:00:00') - t) / 864e5);
+      t.setDate(t.getDate() + Math.round(so * Math.max(0, Math.min(100, +ty || 0)) / 100)); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+    const docDs = () => { const l = [...document.querySelectorAll('[data-km]')]; if (l.length) ds = l.map(d => ({ ten: d.querySelector('[data-k=ten]').value.trim(), ty_le: d.querySelector('[data-k=ty]').value, yeu_cau: d.querySelector('[data-k=yc]').value.trim() })); };
+    const ve = () => {
+      const vd = r.nhom.find(n => n.den_ngay) || null;
+      M('<h2>Khung mốc của tôi</h2><p class="note">Chỉnh khung <b>một lần</b>: tên mốc, yêu cầu / sản phẩm cần nộp, thời điểm theo <b>% thời gian đề tài</b> (0% = ngày bắt đầu, 100% = ngày kết thúc). Khi gửi, hạn từng mốc tự tính theo thời gian riêng của mỗi nhóm.</p>' +
+        (r.khung.mac_dinh ? '<div class="note" style="color:#9A6200;font-weight:600;margin-bottom:8px">Đang là khung gợi ý 7 mốc – sửa theo cách Thầy/Cô hướng dẫn rồi lưu.</div>' : '') +
+        '<div class="card"><b>Các mốc trong khung</b>' + ds.map((m, i) => '<div data-km style="border-bottom:1px solid #EEF1F6;padding:8px 0"><div style="display:flex;gap:6px;align-items:center"><b>' + (i + 1) + '.</b><input data-k="ten" value="' + esc(m.ten) + '" placeholder="Tên mốc" style="flex:1">' +
+          '<input data-k="ty" type="number" min="1" max="100" value="' + esc(m.ty_le) + '" style="width:64px" title="% thời gian đề tài"><span class="note">%</span><button type="button" class="nho o" data-kx="' + i + '">✕</button></div>' +
+          '<input data-k="yc" value="' + esc(m.yeu_cau || '') + '" placeholder="Yêu cầu / sản phẩm cần nộp" style="width:100%;box-sizing:border-box;margin-top:4px">' +
+          (vd ? '<div class="note">VD nhóm ' + esc(vd.id) + ': hạn ' + ngayVN(hanTL(vd, m.ty_le)) + '</div>' : '') + '</div>').join('') +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="nho o" id="km-them">+ Thêm mốc</button><button type="button" class="nho" id="km-luu">Lưu khung</button></div>' +
+        '<label class="note" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="km-tu"' + (tuDong ? ' checked' : '') + '> Tự áp khung cho nhóm đăng ký sau (nhóm mới chưa có mốc nhận khung ngay, kèm thông báo)</label></div>' +
+        '<div class="card"><b>Gửi khung cho các nhóm (' + r.nhom.length + ')</b><p class="note">Mặc định chọn nhóm chưa có mốc. Nhóm đã có mốc: chỉ thay khi bật ô "Thay mốc" và nhóm chưa nộp báo cáo mốc nào.</p>' +
+        (r.nhom.length ? r.nhom.map(n => '<label class="dong-don" style="align-items:flex-start;gap:8px;justify-content:flex-start"><input type="checkbox" data-kn="' + esc(n.id) + '"' + (chon[n.id] ? ' checked' : '') + '><span><b>' + esc(n.ten) + '</b><div class="note">' + esc(n.id) + ' · ' + n.so_sv + ' SV · ' +
+          (n.den_ngay ? ngayVN(n.bat_dau) + ' – ' + ngayVN(n.den_ngay) : '<span style="color:#B42318">chưa có ngày kết thúc – mốc không có hạn</span>') + ' · ' + (n.so_moc ? 'đã có ' + n.so_moc + ' mốc' + (n.co_bc ? ', đã nộp báo cáo' : '') : '<b>chưa có mốc</b>') + (n.bc_tuan ? ' · đang yêu cầu báo cáo tuần' : '') + '</div>' +
+          (ds.length && n.den_ngay ? '<div class="note">Hạn sẽ là: ' + ds.map(m => ngayVN(hanTL(n, m.ty_le))).join(' · ') + '</div>' : '') + '</span></label>').join('') : '<div class="note">Chưa có nhóm nào.</div>') +
+        '<label class="note" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="km-thay"> Thay mốc của nhóm đã có mốc (nhóm chưa nộp báo cáo mốc)</label>' +
+        '<label class="note" style="display:block;margin-top:6px">Báo cáo tuần cho các nhóm đã chọn: <select id="km-bt"><option value="">Giữ nguyên</option><option value="1">Bật – yêu cầu báo cáo hằng tuần</option><option value="0">Tắt</option></select></label>' +
+        '<button type="button" class="nho" style="margin-top:10px" id="km-gui">📤 Lưu khung và gửi cho các nhóm đã chọn</button></div><a class="btn o" href="#/nhom-hd">‹ Nhóm đồ án của tôi</a>');
+      const q = (s) => document.querySelector(s), qa = (s) => document.querySelectorAll(s);
+      qa('[data-km] input').forEach(i => { i.onchange = () => { docDs(); ve(); }; });
+      qa('[data-kx]').forEach(b => { b.onclick = () => { docDs(); ds.splice(+b.dataset.kx, 1); ve(); }; });
+      qa('[data-kn]').forEach(c => { c.onchange = () => { chon[c.dataset.kn] = c.checked; }; });
+      q('#km-tu').onchange = (e) => { tuDong = e.target.checked; };
+      q('#km-them').onclick = () => { docDs(); ds.push({ ten: '', ty_le: 100, yeu_cau: '' }); ve(); };
+      const luu = async () => { docDs(); const l = ds.filter(m => m.ten); if (!l.length) throw new Error('Khung cần ít nhất 1 mốc');
+        const k = await api('ck_khung_luu', { khoa: may().khoa, ds: l, tu_dong: tuDong ? 1 : 0 }); ds = k.khung.ds.map(m => Object.assign({}, m)); r.khung = k.khung; };
+      q('#km-luu').onclick = async (e) => { e.target.disabled = true; try { await luu(); toast('Đã lưu khung mốc'); ve(); } catch (err) { toast(err.message, true); e.target.disabled = false; } };
+      q('#km-gui').onclick = async (e) => { const ids = Object.keys(chon).filter(k => chon[k]); if (!ids.length) return toast('Chọn nhóm cần gửi', true);
+        if (!confirm('Gửi khung ' + ds.filter(m => m.ten).length + ' mốc cho ' + ids.length + ' nhóm? Các nhóm nhận thông báo.')) return;
+        const b = e.target; b.disabled = true;
+        try { await luu(); const bt = q('#km-bt').value, x = await api('ck_khung_gui', { khoa: may().khoa, ids, thay: q('#km-thay').checked ? 1 : 0, bc_tuan: bt === '' ? '' : +bt });
+          toast('Đã gửi ' + x.da_gui.length + ' nhóm' + (x.bo_qua.length ? '; bỏ qua ' + x.bo_qua.length + ': ' + x.bo_qua.map(y => y.id + ' (' + y.ly_do + ')').join('; ') : ''), !!x.bo_qua.length);
+          setTimeout(trangKhungMoc, 400); } catch (err) { toast(err.message, true); b.disabled = false; } };
+    };
+    ve();
+  }
   async function trangNhomSV() {
     const r = await api('ck_nhom_sv', { khoa: may().khoa }), ds = r.ds || [];
-    M('<h2>Tiến độ đề tài của tôi</h2><p class="note">Các hồ sơ đề tài (QR7) bạn là thành viên. Mở để xem mốc tiến độ GVHD đặt, báo đã xong mốc và ghi nhật ký thí nghiệm.</p>' +
+    M('<h2>Báo cáo tiến độ đề tài</h2><p class="note">Các hồ sơ đề tài (QR7) bạn là thành viên. Bấm vào đề tài để xem mốc GVHD giao, <b>nộp báo cáo mốc</b>, <b>gửi báo cáo tuần</b>, xem lịch hẹn và ghi nhật ký thí nghiệm.</p>' +
       (ds.length ? ds.map(d => { const t = d.tien_do || {};
         return '<a class="card" style="display:block;text-decoration:none;color:inherit;margin-bottom:10px" href="#/tien-do/' + esc(d.id) + '"><b>' + esc(d.ten) + '</b><div class="note">' + esc(d.ten_loai) + ' · ' + esc(d.id) + ' · GVHD ' + esc(d.gvhd || '') + ' · ' + esc(d.trang_thai) + '</div>' +
+          '<div class="btn" style="margin:8px 0 4px;display:inline-block;padding:6px 14px;font-size:14px">📤 Báo cáo tiến độ</div>' + (t.bc_tuan ? '<div class="note" style="color:#1C47B4;font-weight:600">GVHD yêu cầu báo cáo hằng tuần' + (t.bc_tuan_cuoi ? ' (lần cuối ' + ngayVN(t.bc_tuan_cuoi) + ')' : '') + '</div>' : '') +
           '<div class="note">Mốc đạt ' + (t.moc_dat || 0) + ' / ' + (t.so_moc || 0) + (t.moc_qua_han && t.moc_qua_han.length ? ' · <b style="color:#B42318">quá hạn: ' + t.moc_qua_han.map(esc).join(', ') + '</b>' : '') + ' · ' + (t.so_nk || 0) + ' lần ghi nhật ký' + (t.nk_cuoi ? ' (gần nhất ' + ngayVN(t.nk_cuoi) + ')' : '') + '</div>' +
           (t.hen_toi ? '<div class="note" style="color:#1C47B4;font-weight:600">📅 GVHD hẹn gặp: ' + ngayVN(t.hen_toi.ngay) + (t.hen_toi.gio ? ' ' + esc(t.hen_toi.gio) : '') + ' · ' + esc(t.hen_toi.dia_diem) + '</div>' : '') + '</a>'; }).join('')
         : '<div class="card note">Bạn chưa có tên trong hồ sơ đề tài nào. Nhóm tạo hồ sơ ở QR7; thành viên phải có đúng MSSV trong hồ sơ.</div>') + '<a class="btn o" href="#/">‹ Về trang chủ</a>');
   }
   async function trangTienDo(id) {
     const r = await api('ck_tien_do', { khoa: may().khoa, id }), gv = r.vai === 'gv', h = r.hs, hn = hnCK(), mo = ['Từ chối', 'Đã đóng'].indexOf(h.trang_thai) < 0;
-    let moc = r.moc, nk = r.nk, hen = r.hen || [], sua = false, henSua = null;
-    const mauDG = (t) => t === 'Đạt' ? '#1B7A3D' : t === 'Chưa đạt' ? '#B42318' : '#6B7280';
-    const goi = async (b, act, x, msg) => { if (b) b.disabled = true; try { const k = await api(act, Object.assign({ khoa: may().khoa, id }, x)); if (k.moc) moc = k.moc; if (k.nk) nk = k.nk; if (k.hen) { hen = k.hen; henSua = null; } if (msg) toast(msg); ve(); } catch (e) { toast(e.message, true); if (b) b.disabled = false; } };
-    const veMoc = () => !moc.length && !sua ? '<div class="note">' + (gv ? 'Chưa có mốc. Tạo theo khung chung (' + r.khung.length + ' mốc, hạn chia đều theo thời gian đề tài) rồi sửa nếu cần.' : 'GVHD chưa đặt mốc tiến độ.') + '</div>' +
-        (gv && mo ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="nho" id="td-khung">Tạo ' + r.khung.length + ' mốc theo khung chung</button><button type="button" class="nho o" id="td-tu-nhap">Tự nhập mốc</button></div>' : '')
-      : sua ? '<div id="td-sua">' + (moc.length ? moc : [{ ten: '', han: '' }]).map((m, i) => '<div class="dong-don" data-mr="' + esc(m.id || '') + '"><input value="' + esc(m.ten) + '" placeholder="Tên mốc" style="flex:1;min-width:150px"><input type="date" value="' + esc(m.han || '') + '"><button type="button" class="nho o" data-mx>✕</button></div>').join('') + '</div>' +
-        '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="nho o" id="td-them">+ Thêm mốc</button><button type="button" class="nho" id="td-luu">Lưu danh sách mốc</button><button type="button" class="nho o" id="td-huy">Hủy</button></div>'
-      : moc.map((m, i) => { const qua = m.han && m.han < hn && m.trang_thai !== 'Đạt';
-        return '<div style="border-bottom:1px solid #EEF1F6;padding:8px 0"><div class="dong-don" style="border:0;padding:0"><span><b>' + (i + 1) + '. ' + esc(m.ten) + '</b>' + (m.han ? '<span class="note" style="' + (qua ? 'color:#B42318;font-weight:700' : '') + '"> · hạn ' + ngayVN(m.han) + (qua ? ' (quá hạn)' : '') + '</span>' : '') + '</span>' +
-          '<span class="note" style="font-weight:700;color:' + mauDG(m.trang_thai) + '">' + esc(m.trang_thai || 'Chưa đánh giá') + '</span></div>' +
-          (m.sv_bao ? '<div class="note">SV báo đã xong: ' + esc(m.sv_bao.ho_ten) + ', ' + ngayVN(m.sv_bao.tg) + '</div>' : '') + (m.nhan_xet ? '<div class="note">GVHD: ' + esc(m.nhan_xet) + '</div>' : '') +
-          (gv && mo ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><select data-dg="' + esc(m.id) + '">' + r.dg.map(t => '<option' + (t === (m.trang_thai || 'Chưa đánh giá') ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
-            '<input data-nxm="' + esc(m.id) + '" value="' + esc(m.nhan_xet || '') + '" placeholder="Nhận xét" style="flex:1;min-width:140px"><button type="button" class="nho" data-dg-luu="' + esc(m.id) + '">Lưu</button></div>' : '') +
-          (!gv && mo && m.trang_thai !== 'Đạt' ? '<button type="button" class="nho o" style="margin-top:4px" data-bao="' + esc(m.id) + '"' + (m.sv_bao ? ' data-bo="1">Bỏ báo đã xong' : '>Báo đã xong') + '</button>' : '') + '</div>'; }).join('') +
-        (gv && mo ? '<button type="button" class="nho o" style="margin-top:8px" id="td-sua-moc">✎ Sửa danh sách mốc</button>' : '');
+    let moc = r.moc, nk = r.nk, hen = r.hen || [], bc = r.bc || [], bcTuan = r.bc_tuan, mocSua = null, nopMoc = null, henSua = null, moTuan = false;
+    const MAU = { 'Đạt': '#1B7A3D', 'Cần bổ sung': '#B42318', 'Đã nộp': '#1C47B4', 'Chờ GV xem': '#1C47B4', 'Đã xem': '#6B7280', 'Chưa nộp': '#6B7280' };
+    const tag = (t) => '<span class="note" style="font-weight:700;color:' + (MAU[t] || '#6B7280') + '">' + esc(t) + '</span>';
+    const goi = async (b, act, x, msg) => { if (b) b.disabled = true; try { const k = await api(act, Object.assign({ khoa: may().khoa, id }, x)); if (k.moc) moc = k.moc; if (k.nk) nk = k.nk; if (k.bc) bc = k.bc; if (k.bc_tuan !== undefined) bcTuan = k.bc_tuan;
+      if (k.hen) { hen = k.hen; henSua = null; } mocSua = null; nopMoc = null; moTuan = false; if (msg) toast(msg); ve(); } catch (e) { toast(e.message, true); if (b) b.disabled = false; } };
+    const TEP_OK = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png';
+    // khung soạn báo cáo (mốc hoặc tuần): nội dung, kết quả, khó khăn, kế hoạch, % hoàn thành (tuần), link, file
+    const formBC = (tuan) => '<div class="card" style="background:#F7FAFF;margin-top:6px" id="bc-form"><b>' + (tuan ? 'Báo cáo tuần' : 'Nộp báo cáo mốc') + '</b>' +
+      '<textarea id="bc-nd" rows="3" placeholder="Đã làm được gì (bắt buộc)" style="width:100%;box-sizing:border-box;margin-top:6px"></textarea>' +
+      '<textarea id="bc-kq" rows="2" placeholder="Kết quả chính, số liệu" style="width:100%;box-sizing:border-box;margin-top:6px"></textarea>' +
+      '<textarea id="bc-kk" rows="2" placeholder="Khó khăn, cần GVHD hỗ trợ (nếu có)" style="width:100%;box-sizing:border-box;margin-top:6px"></textarea>' +
+      (tuan ? '<textarea id="bc-kh" rows="2" placeholder="Kế hoạch tuần tới" style="width:100%;box-sizing:border-box;margin-top:6px"></textarea><label class="note" style="display:block;margin-top:6px">Ước tính hoàn thành đề tài <input type="number" id="bc-pt" min="0" max="100" style="width:70px"> %</label>' : '') +
+      '<input id="bc-link" placeholder="Đường link (Google Drive, OneDrive…) – không bắt buộc" style="width:100%;box-sizing:border-box;margin-top:6px">' +
+      '<label class="note" style="display:block;margin-top:6px">Hoặc đính kèm 1 file Word, Excel, PowerPoint, PDF, ảnh (tối đa 10 MB) <input type="file" id="bc-tep" accept="' + TEP_OK + '"></label>' +
+      '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="nho" id="bc-gui">📤 Gửi báo cáo cho GVHD</button><button type="button" class="nho o" id="bc-huy">Hủy</button></div></div>';
+    const dongBC = (x) => '<div style="border-left:3px solid #D5DEEE;padding:4px 0 4px 10px;margin:6px 0"><div class="note"><b>' + (x.loai === 'moc' ? 'Lần ' + esc(x.lan) : 'Báo cáo tuần') + '</b> · ' + esc(x.ho_ten) + ' · ' + ngayVN(x.tao) + ' · ' + tag(x.trang_thai) + '</div>' +
+      '<div style="white-space:pre-line">' + esc(x.noi_dung) + '</div>' + (x.ket_qua ? '<div class="note" style="white-space:pre-line">Kết quả: ' + esc(x.ket_qua) + '</div>' : '') +
+      (x.kho_khan ? '<div class="note" style="white-space:pre-line">Khó khăn: ' + esc(x.kho_khan) + '</div>' : '') + (x.ke_hoach ? '<div class="note" style="white-space:pre-line">Kế hoạch tới: ' + esc(x.ke_hoach) + '</div>' : '') +
+      (x.phan_tram !== '' && x.phan_tram != null ? '<div class="note">Ước tính hoàn thành: <b>' + esc(x.phan_tram) + '%</b></div>' : '') +
+      (x.link ? '<div class="note">🔗 <a href="' + esc(x.link) + '" target="_blank" rel="noopener">' + esc(x.link.length > 60 ? x.link.slice(0, 60) + '…' : x.link) + '</a></div>' : '') +
+      (x.tep ? '<button type="button" class="nho o" data-bc-tep="' + esc(x.id) + '">📎 ' + esc(x.ten_tep || 'Tải file') + '</button>' : '') +
+      (x.phan_hoi ? '<div class="note" style="color:#1C47B4">GVHD phản hồi (' + ngayVN(x.ph_tg) + '): ' + esc(x.phan_hoi) + '</div>' : '') +
+      (gv && mo ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><select data-ph-tt="' + esc(x.id) + '">' + (x.loai === 'moc' ? ['Đạt', 'Cần bổ sung', 'Đã xem'] : ['Đã xem', 'Cần bổ sung', 'Đạt']).map(t => '<option' + (t === x.trang_thai ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+        '<input data-ph="' + esc(x.id) + '" value="' + esc(x.phan_hoi || '') + '" placeholder="Phản hồi cho nhóm" style="flex:1;min-width:140px"><button type="button" class="nho" data-ph-luu="' + esc(x.id) + '">Lưu</button></div>' : '') + '</div>';
+    const formMoc = (m) => '<div class="card" style="background:#F7FAFF;margin-top:6px" id="moc-form"><b>' + (m.id ? 'Sửa mốc' : 'Thêm mốc') + '</b><input id="mf-ten" value="' + esc(m.ten || '') + '" placeholder="Tên mốc" style="width:100%;box-sizing:border-box;margin-top:6px">' +
+      '<label class="note" style="display:block;margin-top:6px">Hạn nộp <input type="date" id="mf-han" value="' + esc(m.han || '') + '"></label><textarea id="mf-yc" rows="2" placeholder="Yêu cầu / sản phẩm cần nộp (VD: đề cương 5 – 7 trang, có tài liệu tham khảo)" style="width:100%;box-sizing:border-box;margin-top:6px">' + esc(m.yeu_cau || '') + '</textarea>' +
+      '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="nho" id="mf-luu">Lưu và báo nhóm</button><button type="button" class="nho o" id="mf-huy">Hủy</button></div></div>';
+    const veMoc = () => (!moc.length ? '<div class="note" style="margin:6px 0">' + (gv ? 'Nhóm chưa có mốc. Dùng khung mốc của Thầy/Cô (sửa một lần, gửi cho nhiều nhóm) hoặc thêm từng mốc.' : 'GVHD chưa giao mốc tiến độ. Bạn vẫn gửi được báo cáo tuần và ghi nhật ký.') + '</div>' +
+        (gv && mo ? '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="nho" id="td-ap-khung">Áp khung mốc của tôi cho nhóm này</button><a class="nho o" href="#/khung-moc">🗂 Khung mốc của tôi – gửi đồng loạt</a></div>' : '') : '') +
+      moc.map((m, i) => { const qua = m.han && m.han < hn && ['Đạt', 'Đã nộp'].indexOf(m.trang_thai) < 0, ds = bc.filter(x => x.moc === m.id);
+        return '<div style="border-bottom:1px solid #EEF1F6;padding:8px 0"><div class="dong-don" style="border:0;padding:0"><span><b>' + (i + 1) + '. ' + esc(m.ten) + '</b>' + (m.han ? '<span class="note" style="' + (qua ? 'color:#B42318;font-weight:700' : '') + '"> · hạn ' + ngayVN(m.han) + (qua ? ' (quá hạn)' : '') + '</span>' : '') + '</span>' + tag(m.trang_thai) + '</div>' +
+          (m.yeu_cau ? '<div class="note">Yêu cầu: ' + esc(m.yeu_cau) + '</div>' : '') + (m.nhan_xet && !ds.length ? '<div class="note">GVHD: ' + esc(m.nhan_xet) + '</div>' : '') +
+          ds.map(dongBC).join('') +
+          (mocSua && mocSua.id === m.id ? formMoc(m) : '') + (nopMoc === m.id ? formBC(false) : '') +
+          (gv && mo && !(mocSua && mocSua.id === m.id) ? '<div style="display:flex;gap:6px;margin-top:4px"><button type="button" class="nho o" data-moc-sua="' + esc(m.id) + '">✎ Sửa</button>' + (ds.length ? '' : '<button type="button" class="nho o" data-moc-xoa="' + esc(m.id) + '">🗑 Xóa</button>') + '</div>' : '') +
+          (!gv && mo && m.trang_thai !== 'Đạt' && nopMoc !== m.id ? '<button type="button" class="nho" style="margin-top:4px" data-nop="' + esc(m.id) + '">📤 ' + (ds.length ? 'Nộp lại báo cáo' : 'Nộp báo cáo mốc') + '</button>' : '') + '</div>'; }).join('') +
+      (gv && mo ? (mocSua && !mocSua.id ? formMoc({}) : '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="nho o" id="td-them-moc">+ Thêm mốc</button>' + (moc.length ? '<a class="nho o" href="#/khung-moc">🗂 Khung mốc của tôi</a>' : '') + '</div>') : '');
+    const veTuan = () => { const ds = bc.filter(x => x.loai === 'tuan');
+      return (gv && mo ? '<label class="note" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="bt-bat"' + (bcTuan ? ' checked' : '') + '> Yêu cầu nhóm báo cáo hằng tuần (nhóm được nhắc, quá 7 ngày chưa gửi thì thẻ nhóm báo)</label>' : '') +
+        (!gv ? '<div class="note" style="margin:6px 0">' + (bcTuan ? '<b style="color:#1C47B4">GVHD yêu cầu báo cáo hằng tuần.</b> ' : '') + 'Gửi tóm tắt việc đã làm, khó khăn, kế hoạch tuần tới cho GVHD.</div>' + (mo && !moTuan ? '<button type="button" class="nho" id="bt-moi">📝 Gửi báo cáo tuần</button>' : '') + (moTuan ? formBC(true) : '') : '') +
+        (ds.length ? ds.map(dongBC).join('') : '<div class="note">Chưa có báo cáo tuần.</div>'); };
     const mauHen = (t) => t === 'Đã gặp' ? '#1B7A3D' : t === 'Hủy' ? '#6B7280' : '#1C47B4';
     const veHen = () => { const e = henSua || {};
       return (gv && mo ? '<div class="card" style="background:#F7FAFF"><b>' + (e.id ? 'Sửa lịch hẹn' : 'Hẹn gặp nhóm') + '</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input type="date" id="hen-ngay" min="' + hn + '" value="' + esc(e.ngay || '') + '"><input type="time" id="hen-gio" value="' + esc(e.gio || '') + '"></div>' +
@@ -998,23 +1069,40 @@
           (gv ? '<div style="display:flex;gap:6px;margin-top:4px"><input data-nxk="' + esc(k.id) + '" value="' + esc(k.nhan_xet || '') + '" placeholder="Nhận xét" style="flex:1"><button type="button" class="nho" data-nxk-luu="' + esc(k.id) + '">' + (k.nhan_xet ? 'Sửa' : 'Nhận xét') + '</button></div>' : '') +
           (!gv && !k.nhan_xet && k.ma_so === r.toi.ma_so ? '<button type="button" class="nho o" data-nk-xoa="' + esc(k.id) + '">Xóa</button>' : '') + '</div>').join('') : '<div class="note">Chưa có nhật ký.</div>');
     function ve() {
-      M('<h2>Tiến độ đề tài</h2><div class="card"><b>' + esc(h.ten) + '</b><div class="note">' + esc(h.ten_loai) + ' · ' + esc(h.id) + (h.tu_ngay ? ' · ' + ngayVN(h.tu_ngay) + ' – ' + ngayVN(h.den_ngay) : '') + ' · ' + esc(h.trang_thai) + '</div>' +
+      M('<h2>' + (gv ? 'Tiến độ, báo cáo của nhóm' : 'Báo cáo tiến độ đề tài') + '</h2><div class="card"><b>' + esc(h.ten) + '</b><div class="note">' + esc(h.ten_loai) + ' · ' + esc(h.id) + (h.tu_ngay ? ' · ' + ngayVN(h.tu_ngay) + ' – ' + ngayVN(h.den_ngay) : '') + ' · ' + esc(h.trang_thai) + '</div>' +
         '<div class="note">GVHD: ' + esc(h.gvhd || '') + ' · SV: ' + h.nhom.map(m => esc(m.ho_ten) + ' (' + esc(m.ma_so) + ')').join(', ') + '</div>' +
-        '<button type="button" class="nho o" style="margin-top:8px" id="td-in">📄 Tiến độ và nhật ký (in / Excel)</button></div>' +
-        '<div class="card"><b>Mốc tiến độ</b> <span class="note">– đạt ' + moc.filter(m => m.trang_thai === 'Đạt').length + ' / ' + moc.length + '</span>' + veMoc() + '</div>' +
+        '<button type="button" class="nho o" style="margin-top:8px" id="td-in">📄 Tiến độ, báo cáo, nhật ký (in / Excel)</button></div>' +
+        '<div class="card"><b>Mốc tiến độ và báo cáo mốc</b> <span class="note">– đạt ' + moc.filter(m => m.trang_thai === 'Đạt').length + ' / ' + moc.length + (moc.some(m => m.trang_thai === 'Đã nộp') ? ' · ' + moc.filter(m => m.trang_thai === 'Đã nộp').length + ' chờ GVHD xem' : '') + '</span>' + veMoc() + '</div>' +
+        '<div class="card"><b>Báo cáo tuần (' + bc.filter(x => x.loai === 'tuan').length + ')</b>' + veTuan() + '</div>' +
         '<div class="card"><b>Lịch hẹn nhóm</b>' + veHen() + '</div>' +
-        '<div class="card"><b>Nhật ký thí nghiệm (' + nk.length + ')</b>' + veNK() + '</div><a class="btn o" href="' + (gv ? '#/nhom-hd' : '#/nhom-sv') + '">‹ ' + (gv ? 'Nhóm đồ án của tôi' : 'Tiến độ đề tài của tôi') + '</a>');
+        '<div class="card"><b>Nhật ký thí nghiệm (' + nk.length + ')</b>' + veNK() + '</div><a class="btn o" href="' + (gv ? '#/nhom-hd' : '#/nhom-sv') + '">‹ ' + (gv ? 'Nhóm đồ án của tôi' : 'Báo cáo tiến độ đề tài') + '</a>');
       const q = (s) => document.querySelector(s), qa = (s) => document.querySelectorAll(s);
-      if (q('#td-khung')) q('#td-khung').onclick = (e) => goi(e.target, 'ck_moc_luu', { khung: 1 }, 'Đã tạo mốc');
-      if (q('#td-tu-nhap')) q('#td-tu-nhap').onclick = () => { sua = true; ve(); };
-      if (q('#td-sua-moc')) q('#td-sua-moc').onclick = () => { sua = true; ve(); };
-      if (q('#td-huy')) q('#td-huy').onclick = () => { sua = false; ve(); };
-      if (q('#td-them')) q('#td-them').onclick = () => { q('#td-sua').insertAdjacentHTML('beforeend', '<div class="dong-don" data-mr=""><input placeholder="Tên mốc" style="flex:1;min-width:150px"><input type="date"><button type="button" class="nho o" data-mx>✕</button></div>'); ganXoaMoc(); };
-      const ganXoaMoc = () => qa('[data-mx]').forEach(b => { b.onclick = () => b.closest('[data-mr]').remove(); }); ganXoaMoc();
-      if (q('#td-luu')) q('#td-luu').onclick = (e) => { const ds = [...qa('#td-sua [data-mr]')].map(d => { const i = d.querySelectorAll('input'); return { id: d.dataset.mr, ten: i[0].value.trim(), han: i[1].value }; }).filter(m => m.ten);
-        if (moc.length > ds.length && !confirm('Xóa ' + (moc.length - ds.length) + ' mốc (kèm đánh giá của mốc đó)?')) return; sua = false; goi(e.target, 'ck_moc_luu', { ds }, 'Đã lưu mốc'); };
-      qa('[data-dg-luu]').forEach(b => { b.onclick = () => { const m = b.dataset.dgLuu; goi(b, 'ck_moc_dg', { moc: m, trang_thai: q('[data-dg="' + m + '"]').value, nhan_xet: q('[data-nxm="' + m + '"]').value.trim() }, 'Đã lưu đánh giá'); }; });
-      qa('[data-bao]').forEach(b => { b.onclick = () => goi(b, 'ck_moc_bao', { moc: b.dataset.bao, bo: b.dataset.bo ? 1 : 0 }, b.dataset.bo ? 'Đã bỏ báo' : 'Đã báo GVHD'); });
+      // mốc (GV): thêm, sửa, xóa từng mốc; áp khung của tôi
+      if (q('#td-ap-khung')) q('#td-ap-khung').onclick = async (e) => { const b = e.target; b.disabled = true;
+        try { const x = await api('ck_khung_gui', { khoa: may().khoa, ids: [id] }); if (x.bo_qua.length) toast(x.bo_qua[0].ly_do, true); else toast('Đã áp khung mốc – nhóm nhận thông báo'); trangTienDo(id); } catch (err) { toast(err.message, true); b.disabled = false; } };
+      if (q('#td-them-moc')) q('#td-them-moc').onclick = () => { mocSua = {}; ve(); setTimeout(() => q('#mf-ten') && q('#mf-ten').focus(), 50); };
+      qa('[data-moc-sua]').forEach(b => { b.onclick = () => { mocSua = moc.find(m => m.id === b.dataset.mocSua); ve(); }; });
+      qa('[data-moc-xoa]').forEach(b => { b.onclick = () => { const m = moc.find(x => x.id === b.dataset.mocXoa); if (confirm('Xóa mốc "' + m.ten + '"?')) goi(b, 'ck_moc_xoa', { moc: m.id }, 'Đã xóa mốc'); }; });
+      if (q('#mf-huy')) q('#mf-huy').onclick = () => { mocSua = null; ve(); };
+      if (q('#mf-luu')) q('#mf-luu').onclick = (e) => { const ten = q('#mf-ten').value.trim(); if (!ten) return toast('Nhập tên mốc', true);
+        goi(e.target, 'ck_moc_sua', { moc: (mocSua || {}).id || '', ten, han: q('#mf-han').value, yeu_cau: q('#mf-yc').value.trim() }, 'Đã lưu – nhóm nhận thông báo'); };
+      // báo cáo (SV): nộp theo mốc, báo cáo tuần
+      qa('[data-nop]').forEach(b => { b.onclick = () => { nopMoc = b.dataset.nop; moTuan = false; ve(); setTimeout(() => q('#bc-nd') && q('#bc-nd').focus(), 50); }; });
+      if (q('#bt-moi')) q('#bt-moi').onclick = () => { moTuan = true; nopMoc = null; ve(); };
+      if (q('#bc-huy')) q('#bc-huy').onclick = () => { nopMoc = null; moTuan = false; ve(); };
+      if (q('#bc-gui')) q('#bc-gui').onclick = async (e) => { const b = e.target, nd = q('#bc-nd').value.trim(), f = q('#bc-tep').files[0], link = q('#bc-link').value.trim();
+        if (nd.length < 5) return toast('Ghi đã làm được gì', true);
+        if (link && !/^https?:\/\//i.test(link)) return toast('Đường link phải bắt đầu bằng https://', true);
+        if (f && f.size > 10 * 1024 * 1024) return toast('File lớn hơn 10 MB – nén lại hoặc gửi đường link', true);
+        let tep = null; if (f) { b.disabled = true; b.textContent = 'Đang tải file…'; try { tep = { ten: f.name, mime: f.type || 'application/octet-stream', b64: await docB64(f) }; } catch (err) { b.disabled = false; return toast(err.message, true); } }
+        goi(b, 'ck_bc_gui', { moc: nopMoc || '', noi_dung: nd, ket_qua: q('#bc-kq').value.trim(), kho_khan: q('#bc-kk').value.trim(), ke_hoach: q('#bc-kh') ? q('#bc-kh').value.trim() : '', phan_tram: q('#bc-pt') ? q('#bc-pt').value : '', link, tep }, 'Đã gửi báo cáo – GVHD nhận thông báo'); };
+      qa('[data-bc-tep]').forEach(b => { b.onclick = async () => { b.disabled = true; try { const f = await api('ck_bc_tep', { khoa: may().khoa, id, bc: b.dataset.bcTep }), bin = atob(f.b64), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([u8], { type: f.mime })), a = document.createElement('a'); a.href = url; a.download = f.ten; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
+        catch (err) { toast(err.message, true); } b.disabled = false; }; });
+      // phản hồi báo cáo (GV), bật báo cáo tuần
+      qa('[data-ph-luu]').forEach(b => { b.onclick = () => { const k = b.dataset.phLuu; goi(b, 'ck_bc_ph', { bc: k, trang_thai: q('[data-ph-tt="' + k + '"]').value, phan_hoi: q('[data-ph="' + k + '"]').value.trim() }, 'Đã gửi phản hồi cho nhóm'); }; });
+      if (q('#bt-bat')) q('#bt-bat').onchange = (e) => goi(e.target, 'ck_bc_tuan', { bat: e.target.checked ? 1 : 0 }, e.target.checked ? 'Đã yêu cầu báo cáo tuần – nhóm nhận thông báo' : 'Đã tắt yêu cầu báo cáo tuần');
       qa('[data-nxk-luu]').forEach(b => { b.onclick = () => goi(b, 'ck_nk_nx', { nk: b.dataset.nxkLuu, nhan_xet: q('[data-nxk="' + b.dataset.nxkLuu + '"]').value.trim() }, 'Đã lưu nhận xét'); });
       if (q('#hen-luu')) q('#hen-luu').onclick = (e) => { const v = { id: (henSua || {}).id || '', ngay: q('#hen-ngay').value, gio: q('#hen-gio').value, dia_diem: q('#hen-dd').value.trim(), noi_dung: q('#hen-nd').value.trim() };
         if (!v.ngay) return toast('Chọn ngày hẹn', true); if (!v.dia_diem) return toast('Nhập địa điểm hoặc link họp', true); goi(e.target, 'ck_hen_luu', { hen: v }, 'Đã gửi lịch hẹn – nhóm nhận thông báo'); };
@@ -1033,8 +1121,10 @@
       q('#td-in').onclick = async () => { const b = q('#td-in'); b.disabled = true;
         try { if (!window.PTN_IN) await napJS('quan-ly/xuat-file.js');
           const ky = [['GIẢNG VIÊN HƯỚNG DẪN', '(Ký, ghi rõ họ tên)', h.gvhd || '']], phu = h.ten + ' – ' + h.id + ' – SV: ' + h.nhom.map(m => m.ho_ten).join(', ');
-          xemInTL({ ten: 'Tien do ' + h.id, trang: [window.PTN_IN.bieuMau({ ten: 'Moc tien do', tieuDe: 'BẢNG THEO DÕI TIẾN ĐỘ ĐỀ TÀI', phuDe: phu, cot: ['Mốc', 'Hạn', 'Đánh giá', 'Nhận xét GVHD', 'SV báo xong'],
-            dong: moc.map(m => [m.ten, m.han ? ngayVN(m.han) : '', m.trang_thai || '', m.nhan_xet || '', m.sv_bao ? m.sv_bao.ho_ten + ' ' + ngayVN(m.sv_bao.tg) : '']), ky }),
+          xemInTL({ ten: 'Tien do ' + h.id, trang: [window.PTN_IN.bieuMau({ ten: 'Moc tien do', tieuDe: 'BẢNG THEO DÕI TIẾN ĐỘ ĐỀ TÀI', phuDe: phu, cot: ['Mốc', 'Hạn', 'Yêu cầu', 'Trạng thái', 'Số lần nộp', 'Nhận xét GVHD'],
+            dong: moc.map(m => [m.ten, m.han ? ngayVN(m.han) : '', m.yeu_cau || '', m.trang_thai || '', bc.filter(x => x.moc === m.id).length, m.nhan_xet || '']), ky }),
+            window.PTN_IN.bieuMau({ ten: 'Bao cao', tieuDe: 'BÁO CÁO TIẾN ĐỘ CỦA NHÓM', phuDe: phu, cot: ['Ngày gửi', 'Loại', 'Người gửi', 'Đã làm được', 'Khó khăn', 'Kế hoạch tới', '% hoàn thành', 'Link / file', 'Trạng thái', 'Phản hồi GVHD'],
+              dong: bc.slice().reverse().map(x => [ngayVN(x.tao), x.loai === 'moc' ? 'Mốc: ' + ((moc.find(m => m.id === x.moc) || {}).ten || '') + ' (lần ' + x.lan + ')' : 'Báo cáo tuần', x.ho_ten, x.noi_dung, x.kho_khan || '', x.ke_hoach || '', x.phan_tram || '', [x.link, x.ten_tep].filter(Boolean).join(' · '), x.trang_thai, x.phan_hoi || '']), ky }),
             window.PTN_IN.bieuMau({ ten: 'Nhat ky', tieuDe: 'NHẬT KÝ THÍ NGHIỆM', phuDe: phu, cot: ['Ngày', 'Người ghi', 'Nội dung', 'Kết quả', 'Nhận xét GVHD'],
               dong: nk.slice().reverse().map(k => [ngayVN(k.ngay), k.ho_ten, k.noi_dung, k.ket_qua || '', k.nhan_xet || '']), ky }),
             window.PTN_IN.bieuMau({ ten: 'Lich hen', tieuDe: 'LỊCH GẶP NHÓM CỦA GIẢNG VIÊN HƯỚNG DẪN', phuDe: phu, cot: ['Ngày', 'Giờ', 'Địa điểm', 'Nội dung', 'Trạng thái', 'Kết quả'],
@@ -1186,6 +1276,7 @@
       (x.tep.length ? '<div class="note">Minh chứng: ' + x.tep.map(t => esc(t.ten)).join(', ') + '</div>' : '') +
       ((x.tu_hl_giao || []).length ? '<div class="note">🗄 Tủ sắt hành lang của nhóm: ' + x.tu_hl_giao.map(t => esc(t.phong.replace(/^HL-(.+)-(\d+)$/, 'HL $1 – Tủ $2')) + ' – ô ' + esc(t.so) + (t.han ? ' (hạn ' + ngayVN(t.han) + ')' : '')).join(', ') + '</div>' : '') + khoiDon(x).replace('<div class="card">', '<div>') +
       (x.trang_thai === 'Đã đóng' ? '<div class="dong-don"><span>📄 <b>Giấy xác nhận hoàn thành nghĩa vụ trả phòng, thiết bị và dụng cụ</b><br><span class="note">In, nộp GV quản lý phòng ký xác nhận rồi nộp kèm báo cáo</span></span><span><button type="button" class="nho" data-xn="' + esc(x.id) + '">Xem – in</button></span></div>' : '') +
+      (['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0 ? '<div class="dong-don"><a class="nho" href="#/tien-do/' + esc(x.id) + '">📤 Báo cáo tiến độ cho GVHD</a></div>' : '') +
       (['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0 ? '<div class="dong-don">' + (HS_SUA.indexOf(x.trang_thai) >= 0 ? '<a class="lnk" href="#/QR7/' + esc(x.id) + '">Sửa hồ sơ / thêm thành viên</a>' : '<span class="note">🔒 PTN đã duyệt – không sửa được; cần đổi phòng, thiết bị, thành viên hoặc gia hạn: liên hệ PTN</span>') + (x.pl === 2 ? '<label class="lnk">+ Minh chứng<input type="file" data-mc="' + esc(x.id) + '" accept=".pdf,image/*" hidden></label>' : '') + '</div>' : '') + '</div>';
     const dsQR = r.don.filter(d => !/^GV-/.test(d.qr)), dsGV = r.don.filter(d => /^GV-/.test(d.qr));
     const the = (d) => '<div class="card"><div class="dong-don"><span><span class="q">' + d.qr + '</span> <b>' + esc(d.id) + '</b></span>' + tagTT(d.trang_thai, d.qua_han) + '</div>' +
@@ -1438,6 +1529,7 @@
       if (p[0] === 'phong-toi') return await trangPhongToi();
       if (p[0] === 'nhom-hd') return await trangNhomHD();
       if (p[0] === 'nhom-sv') return await trangNhomSV();
+      if (p[0] === 'khung-moc') return await trangKhungMoc();
       if (p[0] === 'tien-do' && p[1]) return await trangTienDo(decodeURIComponent(p[1]));
       if (p[0] === 'kiem-ke') return await trangKiemKe(decodeURIComponent(p[1] || '').toUpperCase());
       if (p[0] === 'bieu-mau') return trangBieuMau();
