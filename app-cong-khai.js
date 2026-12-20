@@ -905,7 +905,8 @@
           (m.truong_nhom ? ' (trưởng nhóm)' : '') + (m.sdt ? ' · <a href="tel:' + esc(m.sdt) + '">' + esc(m.sdt) + '</a>' : '') + '</div>').join('') +
         ((d.phong_ds || []).length ? '<div class="note" style="margin-top:4px"><b>Phòng:</b> ' + d.phong_ds.map(p => esc(p.ma)).join(', ') + '</div>' : '') +
         ((d.ten_tb || []).length ? '<div class="note"><b>Thiết bị đăng ký:</b> ' + d.ten_tb.map(esc).join('; ') + '</div>' : '') +
-        '<div style="font-weight:700;margin-top:8px">Hoạt động tại PTN</div><div class="note">' + (hd.so_buoi ? 'Đã đăng ký vào PTN ' + hd.so_buoi + ' buổi (' + ngayVN(hd.lan_dau) + ' – ' + ngayVN(hd.lan_cuoi) + ')' : 'Chưa có lượt mượn phòng, thiết bị nào gắn với hồ sơ') + '</div>' +
+        '<div style="font-weight:700;margin-top:8px">Hoạt động tại PTN</div><div class="note">' + (hd.so_buoi ? 'Đã đăng ký vào PTN ' + hd.so_buoi + ' buổi (' + (hd.so_luot || hd.so_buoi) + ' lượt) · ' + ngayVN(hd.lan_dau) + ' – ' + ngayVN(hd.lan_cuoi) : 'Chưa có lượt mượn phòng, thiết bị nào gắn với hồ sơ') + '</div>' +
+        ((hd.theo_tv || []).length && hd.so_luot ? '<div class="note">Theo thành viên: ' + hd.theo_tv.map(m => esc(m.ho_ten) + ' <b style="color:' + (m.so_luot ? '#1B7A3D' : '#B42318') + '">' + m.so_luot + ' lượt</b>' + (m.lan_cuoi ? ' (cuối ' + ngayVN(m.lan_cuoi) + ')' : '')).join('; ') + '</div>' : '') +
         ((hd.thiet_bi || []).length ? '<div class="note">Thiết bị đã dùng: ' + hd.thiet_bi.slice(0, 6).map(t => esc(t.ten) + ' (' + t.so_lan + ')').join('; ') + '</div>' : '') +
         ((d.no || []).length ? '<div class="note" style="color:#B42318">Còn nợ: ' + d.no.map(esc).join('; ') + '</div>' : '') +
         (d.tien_do ? '<div style="font-weight:700;margin-top:8px">Tiến độ</div><div class="note">Mốc đạt ' + d.tien_do.moc_dat + ' / ' + d.tien_do.so_moc + ' · nhật ký ' + d.tien_do.so_nk + ' lần' + (d.tien_do.nk_cuoi ? ' (gần nhất ' + ngayVN(d.tien_do.nk_cuoi) + ')' : '') +
@@ -922,12 +923,17 @@
     const ve = () => {
       const f = LOC.find(x => x[0] === loc) || LOC[3], l = ds.filter(f[2]), cb = ds.filter(d => (d.canh_bao || []).length).length;
       M('<h2>Nhóm đồ án của tôi</h2><p class="note">Các hồ sơ đề tài (QR7) Thầy/Cô là GVHD: ' + esc(r.gv.ho_ten) + ' – ' + ds.length + ' nhóm' + (cb ? ', <b style="color:#B42318">' + cb + ' nhóm cần chú ý</b>' : '') +
-        '. Không thấy nhóm của mình: báo PTN để gán đúng GVHD cho hồ sơ.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+        '. Không thấy nhóm của mình: báo PTN để gán đúng GVHD cho hồ sơ.</p>' +
+        '<label class="note" style="display:block;margin-bottom:10px">🔔 Thông báo khi nhóm đăng ký vào PTN (QR1): <select id="nh-tb">' + [['', 'Không nhận'], ['moi_luot', 'Mỗi lượt đăng ký'], ['tom_tat', 'Tóm tắt mỗi sáng 6:00 (lượt hôm trước)']].map(o => '<option value="' + o[0] + '"' + (o[0] === (r.tb_luot || '') ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
         LOC.map(x => '<button type="button" class="nho' + (x[0] === loc ? '' : ' o') + '" data-nh-loc="' + x[0] + '">' + x[1] + ' (' + ds.filter(x[2]).length + ')</button>').join('') +
         (ds.length ? '<button type="button" class="nho o" id="nh-in">📄 Danh sách (in / Excel)</button>' : '') + '<a class="nho" href="#/khung-moc">🗂 Khung mốc – gửi đồng loạt</a></div>' +
         (l.length ? l.map(the).join('') : '<div class="card note">Không có nhóm nào' + (loc === 'tat' ? ' – chưa có hồ sơ QR7 ghi Thầy/Cô là GVHD.' : ' ở mục này.') + '</div>') +
         '<a class="btn o" href="#/">‹ Về trang chủ</a>');
       document.querySelectorAll('[data-nh-loc]').forEach(b => { b.onclick = () => { loc = S.nhomLoc = b.dataset.nhLoc; ve(); }; });
+      $('nh-tb').onchange = async (e) => { const v = e.target.value; e.target.disabled = true;
+        try { r.tb_luot = (await api('ck_tb_luot', { khoa: may().khoa, che_do: v })).tb_luot; toast(v === 'moi_luot' ? 'Thầy/Cô sẽ nhận thông báo mỗi khi nhóm đăng ký vào PTN' : v === 'tom_tat' ? 'Thầy/Cô sẽ nhận bản tóm tắt lúc 6:00 sáng' : 'Đã tắt thông báo lượt vào PTN'); }
+        catch (err) { toast(err.message, true); e.target.value = r.tb_luot || ''; } e.target.disabled = false; };
       const goi = async (b, x, msg) => { b.disabled = true; try { await api('ck_hs_gv', Object.assign({ khoa: may().khoa }, x)); toast(msg); trangNhomHD(); } catch (e) { toast(e.message, true); b.disabled = false; } };
       document.querySelectorAll('[data-nh-xn]').forEach(b => { b.onclick = () => { if (confirm('Xác nhận Thầy/Cô hướng dẫn nhóm này (hồ sơ ' + b.dataset.nhXn + ')?')) goi(b, { id: b.dataset.nhXn, hd: 'xac_nhan' }, 'Đã xác nhận hướng dẫn'); }; });
       document.querySelectorAll('[data-nh-gh]').forEach(b => { b.onclick = () => { const d = ds.find(x => x.id === b.dataset.nhGh), den = prompt('Gia hạn đến ngày (năm-tháng-ngày, sau ' + (d.den_ngay || '') + '):', '');
@@ -937,9 +943,10 @@
       if ($('nh-in')) $('nh-in').onclick = async () => { const nut = $('nh-in'); nut.disabled = true;
         try { if (!window.PTN_IN) await napJS('quan-ly/xuat-file.js');
           xemInTL({ ten: 'Nhom do an ' + r.gv.ma_so, trang: [window.PTN_IN.bieuMau({ ten: 'Nhom do an', tieuDe: 'DANH SÁCH NHÓM ĐỒ ÁN, KHÓA LUẬN, NCKH DO GIẢNG VIÊN HƯỚNG DẪN', phuDe: 'GVHD: ' + r.gv.ho_ten + ' – ' + l.length + ' nhóm (' + f[1].toLowerCase() + ')',
-            cot: ['Mã hồ sơ', 'Loại', 'Tên đề tài', 'Sinh viên', 'Phòng', 'Thời gian', 'Trạng thái', { ten: 'Số buổi vào PTN', so: 1 }, 'Lần cuối', 'Cần chú ý'],
+            cot: ['Mã hồ sơ', 'Loại', 'Tên đề tài', 'Sinh viên', 'Phòng', 'Thời gian', 'Trạng thái', { ten: 'Số buổi vào PTN', so: 1 }, { ten: 'Số lượt', so: 1 }, 'Lần cuối', 'Theo thành viên', 'Cần chú ý'],
             dong: l.map(d => [d.id, d.ten_loai, d.ten, (d.nhom || []).map(m => m.ho_ten + ' (' + m.ma_so + ')').join('; '), (d.phong_ds || []).map(p => p.ma).join(', '), d.tu_ngay ? ngayVN(d.tu_ngay) + ' – ' + ngayVN(d.den_ngay) : '', d.trang_thai,
-              (d.hoat_dong || {}).so_buoi || 0, (d.hoat_dong || {}).lan_cuoi ? ngayVN(d.hoat_dong.lan_cuoi) : '', (d.canh_bao || []).join('; ')]),
+              (d.hoat_dong || {}).so_buoi || 0, (d.hoat_dong || {}).so_luot || 0, (d.hoat_dong || {}).lan_cuoi ? ngayVN(d.hoat_dong.lan_cuoi) : '',
+              ((d.hoat_dong || {}).theo_tv || []).map(m => m.ho_ten + ': ' + m.so_luot).join('; '), (d.canh_bao || []).join('; ')]),
             ky: [['GIẢNG VIÊN HƯỚNG DẪN', '(Ký, ghi rõ họ tên)', r.gv.ho_ten]] })] }, 'Danh sách nhóm đồ án'); } catch (e) { toast(e.message, true); }
         nut.disabled = false; };
     };
@@ -1009,7 +1016,17 @@
   }
   async function trangTienDo(id) {
     const r = await api('ck_tien_do', { khoa: may().khoa, id }), gv = r.vai === 'gv', h = r.hs, hn = hnCK(), mo = ['Từ chối', 'Đã đóng'].indexOf(h.trang_thai) < 0;
-    let moc = r.moc, nk = r.nk, hen = r.hen || [], bc = r.bc || [], bcTuan = r.bc_tuan, mocSua = null, nopMoc = null, henSua = null, moTuan = false;
+    let moc = r.moc, nk = r.nk, hen = r.hen || [], bc = r.bc || [], bcTuan = r.bc_tuan, mocSua = null, nopMoc = null, henSua = null, moTuan = false, luotHet = false;
+    const luot = r.luot || [], theoTV = r.theo_tv || [], luotTinh = luot.filter(l => l.trang_thai !== 'Từ chối'), soBuoi = new Set(luotTinh.map(l => l.ngay)).size;
+    const MAU_L = { 'Chờ duyệt': '#9A6200', 'Từ chối': '#6B7280', 'Đã trả – hoàn tất': '#1B7A3D' };
+    // lượt vào PTN: QR1 gắn hồ sơ của mọi thành viên; tóm tắt theo thành viên + danh sách lượt (20 lượt gần nhất, bấm xem tất cả)
+    const veLuot = () => '<div class="note" style="margin:6px 0">' + (luotTinh.length ? soBuoi + ' buổi, ' + luotTinh.length + ' lượt đăng ký (mượn phòng, thiết bị qua QR1, mục đích Đồ án / NCKH)' : 'Chưa có lượt mượn QR1 nào gắn hồ sơ này. SV chọn mục đích "Đồ án / NCKH" và mã hồ sơ ' + esc(h.id) + ' khi quét QR1 thì lượt mới được tính.') + '</div>' +
+      (theoTV.length ? '<table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px"><tr style="text-align:left;border-bottom:1px solid #D5DEEE"><th style="padding:4px">Thành viên</th><th style="text-align:right;padding:4px">Lượt</th><th style="text-align:right;padding:4px">Buổi</th><th style="text-align:right;padding:4px">Lần cuối</th></tr>' +
+        theoTV.map(m => '<tr style="border-bottom:1px solid #EEF1F6"><td style="padding:4px">' + esc(m.ho_ten) + ' <span class="note">' + esc(m.ma_so) + (m.truong_nhom ? ' · trưởng nhóm' : '') + (m.ngoai_nhom ? ' · không còn trong nhóm' : '') + '</span></td><td style="text-align:right;padding:4px;font-weight:700;color:' + (m.so_luot ? '#1B7A3D' : '#B42318') + '">' + m.so_luot + '</td><td style="text-align:right;padding:4px">' + m.so_buoi + '</td><td style="text-align:right;padding:4px;white-space:nowrap">' + (m.lan_cuoi ? ngayVN(m.lan_cuoi) : '–') + '</td></tr>').join('') + '</table>' : '') +
+      (luot.length ? (luotHet ? luot : luot.slice(0, 20)).map(l => '<div style="border-bottom:1px solid #EEF1F6;padding:6px 0"><div><b>' + ngayVN(l.ngay) + '</b>' + (l.gio ? ' ' + esc(l.gio) : '') + ' · <span class="note" style="font-weight:700;color:' + (MAU_L[l.trang_thai] || '#1C47B4') + '">' + esc(l.trang_thai) + '</span></div>' +
+        '<div class="note">' + esc(l.ho_ten) + ' (' + esc(l.ma_so) + ') · Phòng ' + esc(l.phong) + (l.thiet_bi.length ? ' · ' + l.thiet_bi.map(esc).join('; ') : '') + (l.noi_dung ? ' · ' + esc(l.noi_dung) : '') + '</div></div>').join('') +
+        (luot.length > 20 && !luotHet ? '<button type="button" class="nho o" style="margin-top:6px" id="luot-het">Xem tất cả ' + luot.length + ' lượt</button>' : '') : '') +
+      (luot.length ? '<button type="button" class="nho o" style="margin-top:8px" id="luot-in">📄 Lượt vào PTN (in / Excel)</button>' : '');
     const MAU = { 'Đạt': '#1B7A3D', 'Cần bổ sung': '#B42318', 'Đã nộp': '#1C47B4', 'Chờ GV xem': '#1C47B4', 'Đã xem': '#6B7280', 'Chưa nộp': '#6B7280' };
     const tag = (t) => '<span class="note" style="font-weight:700;color:' + (MAU[t] || '#6B7280') + '">' + esc(t) + '</span>';
     const goi = async (b, act, x, msg) => { if (b) b.disabled = true; try { const k = await api(act, Object.assign({ khoa: may().khoa, id }, x)); if (k.moc) moc = k.moc; if (k.nk) nk = k.nk; if (k.bc) bc = k.bc; if (k.bc_tuan !== undefined) bcTuan = k.bc_tuan;
@@ -1075,6 +1092,7 @@
         '<div class="card"><b>Mốc tiến độ và báo cáo mốc</b> <span class="note">– đạt ' + moc.filter(m => m.trang_thai === 'Đạt').length + ' / ' + moc.length + (moc.some(m => m.trang_thai === 'Đã nộp') ? ' · ' + moc.filter(m => m.trang_thai === 'Đã nộp').length + ' chờ GVHD xem' : '') + '</span>' + veMoc() + '</div>' +
         '<div class="card"><b>Báo cáo tuần (' + bc.filter(x => x.loai === 'tuan').length + ')</b>' + veTuan() + '</div>' +
         '<div class="card"><b>Lịch hẹn nhóm</b>' + veHen() + '</div>' +
+        '<div class="card"><b>Lượt vào PTN (' + luotTinh.length + ')</b>' + veLuot() + '</div>' +
         '<div class="card"><b>Nhật ký thí nghiệm (' + nk.length + ')</b>' + veNK() + '</div><a class="btn o" href="' + (gv ? '#/nhom-hd' : '#/nhom-sv') + '">‹ ' + (gv ? 'Nhóm đồ án của tôi' : 'Báo cáo tiến độ đề tài') + '</a>');
       const q = (s) => document.querySelector(s), qa = (s) => document.querySelectorAll(s);
       // mốc (GV): thêm, sửa, xóa từng mốc; áp khung của tôi
@@ -1118,6 +1136,15 @@
         if (q('#nk-nd').value.trim().length < 5) return toast('Ghi nội dung đã thực hiện', true);
         if (f) { try { anh = await nenAnh(f); } catch (err) { return toast(err.message, true); } }
         goi(b, 'ck_nk_gui', { ngay: q('#nk-ngay').value, noi_dung: q('#nk-nd').value.trim(), ket_qua: q('#nk-kq').value.trim(), anh }, 'Đã lưu nhật ký'); };
+      if (q('#luot-het')) q('#luot-het').onclick = () => { luotHet = true; ve(); };
+      if (q('#luot-in')) q('#luot-in').onclick = async () => { const b = q('#luot-in'); b.disabled = true;
+        try { if (!window.PTN_IN) await napJS('quan-ly/xuat-file.js');
+          const ky = [['GIẢNG VIÊN HƯỚNG DẪN', '(Ký, ghi rõ họ tên)', h.gvhd || '']], phu = h.ten + ' – ' + h.id + ' – ' + soBuoi + ' buổi, ' + luotTinh.length + ' lượt';
+          xemInTL({ ten: 'Luot vao PTN ' + h.id, trang: [window.PTN_IN.bieuMau({ ten: 'Theo thanh vien', tieuDe: 'SỐ LƯỢT VÀO PHÒNG THÍ NGHIỆM THEO THÀNH VIÊN', phuDe: phu, cot: ['Họ tên', 'MSSV', 'Vai trò', { ten: 'Số lượt', so: 1 }, { ten: 'Số buổi', so: 1 }, 'Lần cuối'],
+            dong: theoTV.map(m => [m.ho_ten, m.ma_so, m.truong_nhom ? 'Trưởng nhóm' : m.ngoai_nhom ? 'Không còn trong nhóm' : 'Thành viên', m.so_luot, m.so_buoi, m.lan_cuoi ? ngayVN(m.lan_cuoi) : '']), ky }),
+            window.PTN_IN.bieuMau({ ten: 'Luot vao PTN', tieuDe: 'DANH SÁCH LƯỢT ĐĂNG KÝ VÀO PHÒNG THÍ NGHIỆM CỦA NHÓM', phuDe: phu, cot: ['Ngày', 'Giờ', 'Người đăng ký', 'MSSV', 'Phòng', 'Thiết bị', 'Nội dung', 'Trạng thái'],
+              dong: luot.slice().reverse().map(l => [ngayVN(l.ngay), l.gio || '', l.ho_ten, l.ma_so, l.phong, l.thiet_bi.join('; '), l.noi_dung || '', l.trang_thai]), ky })] }, 'Lượt vào PTN'); } catch (e) { toast(e.message, true); }
+        b.disabled = false; };
       q('#td-in').onclick = async () => { const b = q('#td-in'); b.disabled = true;
         try { if (!window.PTN_IN) await napJS('quan-ly/xuat-file.js');
           const ky = [['GIẢNG VIÊN HƯỚNG DẪN', '(Ký, ghi rõ họ tên)', h.gvhd || '']], phu = h.ten + ' – ' + h.id + ' – SV: ' + h.nhom.map(m => m.ho_ten).join(', ');
