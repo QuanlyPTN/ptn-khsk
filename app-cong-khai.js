@@ -206,7 +206,7 @@
   function canhBaoHan(r) {
     const hn = homNay(), mai = homNay(1), qua = (s) => Math.max(1, Math.round((new Date(hn) - new Date(String(s).slice(0, 10))) / 864e5));
     const ten = (d) => [d.qr + ' ' + d.id, (d.ten_tb || []).join(', ') || (d.tu ? 'tủ ' + d.tu + ' (' + d.phong + ')' : '') || (d.nd.dong || []).map(x => x.ten).join(', ') || (d.phong ? 'phòng ' + d.phong : '')].filter(Boolean).join(' – ');
-    const dang = r.don.filter(d => (d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') && d.den_ngay && d.qr !== 'QR5');
+    const dang = r.don.filter(d => (d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') && d.den_ngay && d.qr !== 'QR5' && !(d.qr === 'QR1' && d.nd.tai_cho && d.trang_thai === 'Đang dùng')); // tại chỗ: tự kết thúc, không có đồ phải trả
     const hs = r.ho_so.filter(x => ['Đã duyệt – đang thực hiện', 'Gia hạn', 'Chờ trả đồ'].indexOf(x.trang_thai) >= 0 && x.den_ngay && x.den_ngay < hn);
     return dang.filter(d => d.qua_han).map(d => '<div class="warn han-qua">⚠ <b>Quá hạn trả</b>: ' + esc(ten(d)) + ' – hạn ' + esc(ngayVN(d.den_ngay)) + ' (quá ' + qua(d.den_ngay) + ' ngày)' +
         (d.nd.so_lan_doi ? '. PTN đã nhắc ' + d.nd.so_lan_doi + ' lần' : '') + '. Vui lòng trả ngay cho PTN hoặc liên hệ PTN để gia hạn.</div>').join('') +
@@ -716,7 +716,7 @@
           (ng1 ? tbXNGui(r.xn || []) + '</p>' +
             '<div class="dong-don" style="justify-content:center;gap:8px"><button type="button" class="nho" id="in-ngay">Xem – in đơn</button><button type="button" class="nho o" id="word-ngay">Word</button></div><p class="note">' : '') +
           (ng1 ? '' : qr === 'QR5' ? 'Bắt đầu tính giờ sử dụng từ ' + esc(r.tg.slice(11)) + '. Dùng xong, vào <b>Đơn của tôi</b> bấm <b>Kết thúc sử dụng</b>.' : r.tai_cho ? (r.trang_thai === 'Đã duyệt' ? '📍 Đơn sử dụng tại chỗ đã được <b>duyệt tự động</b>. Đến giờ đăng ký vào sử dụng; hết giờ hệ thống tự kết thúc, không cần đến PTN nhận, trả. Không dùng nữa thì vào <b>Đơn của tôi</b> bấm <b>Hủy đăng ký</b>.' : '⏳ Đơn chờ PTN duyệt: ' + esc(r.ly_cho || '') + '. Theo dõi ở <b>Đơn của tôi</b>.') : 'Cán bộ PTN sẽ xử lý; theo dõi trạng thái ở <b>Đơn của tôi</b>. Mang theo thẻ SV / CCCD khi nhận đồ.') + '</p>' +
-          '<a class="btn" href="#/don-cua-toi">Đơn của tôi</a><a class="btn o" href="#/">Về trang chủ</a></div>');
+          khoiVaiCua(r.cua, r.noi_chia) + '<a class="btn" href="#/don-cua-toi">Đơn của tôi</a><a class="btn o" href="#/">Về trang chủ</a></div>');
         if (ng1) { const mo = async (word) => { const t = await api('ck_cua_toi', { khoa: may().khoa }), x = t.don.find(y => y.id === r.id); if (x) inDon(x, word); };
           $('in-ngay').onclick = () => mo(false).catch(err => toast(err.message, true)); $('word-ngay').onclick = () => mo(true).catch(err => toast(err.message, true)); }
       } catch (err) { $('sb').disabled = false; $('sb').textContent = 'Gửi đăng ký'; $('err').textContent = err.message; }
@@ -1315,6 +1315,8 @@
         (d.nd.su_co && d.trang_thai === 'Đang dùng' ? '<div class="err">⚠ Đã báo sự cố – chờ PTN kiểm tra.</div>' : '') +
         '<div class="dong-don" style="gap:6px;justify-content:flex-start">' + (d.trang_thai === 'Đang dùng' && !d.nd.su_co ? '<button class="btn g" data-kt="' + esc(d.id) + '">Kết thúc sớm / báo sự cố</button>' : '') +
         (d.trang_thai === 'Đã duyệt' || d.trang_thai === 'Chờ duyệt' ? '<button class="btn o" data-huy-tc="' + esc(d.id) + '">Hủy đăng ký</button>' : '') + '</div>' : '') +
+      khoiVaiCua(d.cua, d.noi_chia) +
+      khoiVaiCua(d.cua, d.noi_chia) +
       (window.PTN_DON_QR && window.PTN_DON_QR.coMau(d.qr) && d.trang_thai !== 'Từ chối' ? '<div class="dong-don"><span>📄 ' + esc(window.PTN_DON_QR.tenDon(d)) + '</span><span><button type="button" class="nho" data-in-don="' + esc(d.id) + '">Xem – in</button><button type="button" class="nho o" data-word-don="' + esc(d.id) + '">Word</button></span></div>' : '') + '</div>';
     // thí nghiệm ngoài giờ: dòng xác nhận của từng GV; GV có tên xác nhận → mục "Xác nhận ngoài giờ"
     const dongXN = (d) => '<div class="note">' + (d.nd.xn || []).map(x => (x.vai === 'th' ? 'GV dạy thực hành' : 'GV quản lý phòng ' + esc(x.phong)) + (x.ten ? ' (' + esc(x.ten) + ')' : '') + ': ' +
@@ -1398,6 +1400,15 @@
     if (!window.PTN_KY) { try { await danhMuc(true); } catch (e) { /* in không có tên người ký */ } }
     if (word) { try { await window.PTN_DON_QR.taiWord(d, q); } catch (e) { toast(e.message, true); } } else window.PTN_DON_QR.xemTruoc(d, q);
   }
+  // QR1: việc của nhóm với chìa khóa – cửa phòng (máy chủ: ganVaiCua_) – GV, SV không giữ chìa
+  function vaiCuaTxt(c, n) {
+    const p = '<b>' + esc(c.phong) + '</b>';
+    return { dau: '🔑 ' + p + ': nhóm bạn <b>mở cửa</b> – đến PTN ' + esc(n) + ' mượn chìa, mở cửa rồi <b>trả chìa ngay</b> cho PTN.',
+      cuoi: '🔒 ' + p + ': nhóm bạn <b>về sau cùng</b> (đến ' + esc(c.kt) + ') – trước khi về mượn chìa tại PTN ' + esc(n) + ', <b>khóa cửa rồi trả chìa</b>.',
+      dau_cuoi: '🔑🔒 ' + p + ': đến PTN ' + esc(n) + ' mượn chìa <b>mở cửa rồi trả ngay</b>; trước khi về mượn chìa <b>khóa cửa rồi trả</b>.',
+      giua: '🚪 ' + p + ': đã có nhóm mở cửa trước – <b>không cần lấy chìa</b>, đến nơi báo PTN.' }[c.vai] || '';
+  }
+  const khoiVaiCua = (ds, n) => (ds || []).length ? '<div class="pre" style="margin-top:6px">' + ds.map(c => '<div>' + vaiCuaTxt(c, n) + '</div>').join('') + '<div class="note">GV, SV không giữ chìa khóa. Việc mở / khóa cửa có thể đổi khi có nhóm khác đăng ký thêm.</div></div>' : '';
   function hopKetThuc(id) {
     M('<h2>Kết thúc sử dụng – ' + esc(id) + '</h2><form class="card" id="f" autocomplete="off">' + chon('tinh_trang', 'Tình trạng thiết bị / phòng sau khi sử dụng', ['Bình thường', 'Bất thường – hư hỏng'], { v: 'Bình thường', req: 1 }) +
       nhap('ghi_chu', 'Mô tả bất thường (nếu có)', { area: 1 }) + '<div id="err" class="err"></div><button class="btn g" id="sb">Xác nhận kết thúc</button><a class="btn o" href="#/don-cua-toi">Quay lại</a></form>');

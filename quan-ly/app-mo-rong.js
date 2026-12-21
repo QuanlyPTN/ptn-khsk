@@ -57,6 +57,8 @@
     if (h.nghi) canh.push('⚠ <a href="#/nguoi-dung/trung">' + h.nghi + ' máy gửi đơn cho nhiều người – chọn thông tin đúng của máy</a>');
     if (h.nd_cho) canh.push('⚠ <a href="#/nguoi-dung">' + h.nd_cho + ' đề nghị sửa thông tin / chuyển máy của người dùng chờ duyệt</a>');
     h.so.forEach(s => canh.push('⚠ <a href="#/so/' + s.loai + '">' + esc(s.ten) + ': ' + s.qua_han + ' mục quá hạn</a>'));
+    (h.cua || []).forEach(c => canh.push((c.muc === 'nang' ? '⚠' : '•') + ' 🔑 <a href="#/chia-khoa">Phòng ' + esc(c.phong) + '</a>: ' + esc(c.nd)));
+    (h.cua || []).forEach(c => canh.push((c.muc === 'nang' ? '⚠' : '•') + ' 🔑 <a href="#/chia-khoa">Phòng ' + esc(c.phong) + '</a>: ' + esc(c.nd)));
     if (h.hs_cho_nop || h.hs_da_nhan) canh.push('• Hồ sơ đề tài: <a href="#/de-tai">' + h.hs_cho_nop + ' chờ nộp bản ký, ' + h.hs_da_nhan + ' đã nhận đơn – chờ duyệt</a>');
     x += '<div class="card"><h2>Cần chú ý (' + canh.length + ')</h2>' + (canh.length ? canh.map(c => '<div class="chu-y ' + (/^⚠/.test(c) ? 'nang' : /^⚗/.test(c) ? 'kho' : '') + '">' + c.replace(/^(⚠|•|⚗)\s*/, '') + '</div>').join('') : '<div class="note">Không có việc quá hạn.</div>') + '</div>';
     if (h.qr1_chua_tra.length) x += '<div class="card" style="border-color:#E7B4B0"><h2 style="color:var(--bad)">QR1 – mượn trong ngày, đã qua ngày chưa báo trả (' + h.qr1_chua_tra.length + ')</h2><div class="tbl-wrap"><table><thead><tr><th>Đơn</th><th>Người mượn</th><th>Phòng / thiết bị</th><th>Ngày mượn</th><th>Đã đòi</th><th></th></tr></thead><tbody>' +
@@ -97,10 +99,46 @@
   // các tháng có đơn (mới nhất trước) – lọc / xuất theo tháng
   const thangDon = (ds) => ds.map(d => String(d.tg || '').slice(0, 7)).filter((t, i, a) => /^\d{4}-\d{2}$/.test(t) && a.indexOf(t) === i).sort().reverse();
   const duocXoa = () => laAdmin() || coQuyen('xoa-don', 'xu_ly'); // xóa dữ liệu QR: admin hoặc cán bộ được cấp quyền riêng
+  // Chìa khóa – cửa phòng (#/chia-khoa[/ngày]): GV, SV không giữ chìa – nhóm đầu của khối mượn chìa mở cửa rồi trả ngay, nhóm về sau cùng mượn chìa khóa cửa rồi trả (07_DonTrucTuyen.gs dsCua, xlCua, tatCua)
+  async function manChiaKhoa(p) {
+    const ngay = /^\d{4}-\d{2}-\d{2}$/.test(p[1] || '') ? p[1] : homNay();
+    const nd = trang('Chìa khóa – cửa phòng · ' + ngayVN(ngay), '<input type="date" id="ck-ngay" value="' + ngay + '"><a class="btn o sm" href="#/don/QR1">Đơn QR1</a>');
+    const CUA = { dong: ['⬜ Chưa mở', 't-gray'], mo: ['🚪 Đang mở', 't-info'], khoa: ['🔒 Đã khóa', 't-ok'] };
+    const hm = ngay === homNay() ? new Date().toTimeString().slice(0, 5) : ngay < homNay() ? '23:59' : '00:00';
+    const vaiTag = (k, id) => id === k.dau && id === k.cuoi ? '<span class="tag t-warn">🔑 mở + 🔒 khóa cửa</span>' : id === k.dau ? '<span class="tag t-warn">🔑 mở cửa</span>' : id === k.cuoi ? '<span class="tag t-warn">🔒 khóa cửa</span>' : '<span class="note">phòng đã mở – không lấy chìa</span>';
+    const ve = (r) => {
+      const xl = coQuyen('don', 'xu_ly');
+      nd.innerHTML = '<p class="note">GV, SV không giữ chìa khóa. Nhóm đầu của mỗi khối mượn chìa tại ' + esc(r.noi_chia) + ', mở cửa rồi trả chìa ngay; các nhóm sau (phòng đã mở) chỉ đăng ký QR1 và báo PTN; nhóm về sau cùng mượn chìa khóa cửa rồi trả. Khối = các đơn nối nhau, cách nhau dưới ' + r.khoang_trong + ' phút. Chìa mượn quá ' + r.chia_phut + ' phút chưa trả, hoặc hết giờ mà phòng chưa khóa → hiện cảnh báo.</p>' +
+        (r.phong.length ? r.phong.map(x => {
+          const ds = [].concat(...x.khoi.map(k => k.ds)), kMo = x.khoi.find(k => k.kt > hm) || x.khoi[x.khoi.length - 1], kKhoa = x.khoi.filter(k => k.bd <= hm).pop() || x.khoi[0];
+          const chon = (mac) => ds.length ? '<select data-ck-don title="Người mượn chìa">' + ds.map(d => '<option value="' + esc(d.id) + '"' + (d.id === mac ? ' selected' : '') + '>' + esc(d.tu + '–' + d.den + ' · ' + d.ho_ten) + '</option>').join('') + '</select>' : '';
+          const nut = !xl ? '' : x.chia ? '<button class="btn sm" data-ck="tra">✓ Đã nhận lại chìa – cửa ' + (x.chia.viec === 'mo' ? 'đã mở' : 'đã khóa') + '</button>'
+            : x.cua !== 'mo' ? (ds.length ? chon(kMo.dau) + '<button class="btn sm" data-ck="giao_mo">🔑 Giao chìa mở cửa</button>' : '') + '<button class="btn o sm" data-ck="ptn_mo">PTN tự mở</button>'
+            : (ds.length ? chon(kKhoa.cuoi) + '<button class="btn sm" data-ck="giao_khoa">🔒 Giao chìa khóa cửa</button>' : '') + '<button class="btn o sm" data-ck="ptn_khoa">PTN tự khóa</button>';
+          return '<div class="card"' + (x.canh.some(c => c.muc === 'nang') ? ' style="border-color:#E7B4B0"' : '') + '><div class="btns" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(x.phong) + (x.ten ? ' – ' + esc(x.ten) : '') + '</h2><span><span class="tag ' + CUA[x.cua][1] + '">' + CUA[x.cua][0] + '</span> ' +
+            (x.chia ? '<span class="tag t-warn">🔑 ' + esc(x.chia.ho_ten) + ' mượn chìa để ' + (x.chia.viec === 'mo' ? 'mở' : 'khóa') + ' cửa – từ ' + esc(x.chia.tg.slice(11, 16)) + (x.chia.sdt ? ' – ' + esc(x.chia.sdt) : '') + '</span>' : '<span class="note">chìa ở PTN</span>') + '</span></div>' +
+            x.canh.map(c => '<div class="' + (c.muc === 'nang' ? 'err' : 'note') + '">⚠ ' + esc(c.nd) + '</div>').join('') +
+            x.khoi.map((k, i) => '<div style="margin-top:8px"><b>Khối ' + (i + 1) + ': ' + esc(k.bd) + ' – ' + esc(k.kt) + '</b> <span class="note">· ' + k.ds.length + ' đơn</span></div><div class="tbl-wrap"><table><tbody>' +
+              k.ds.map(d => '<tr><td style="white-space:nowrap">' + esc(d.tu + ' – ' + d.den) + '</td><td class="mono"><a href="#/don/QR1/' + esc(d.id) + '">' + esc(d.id) + '</a></td><td><b>' + esc(d.ho_ten) + '</b><div class="note">' + esc(d.ma_so + (d.sdt ? ' · ' + d.sdt : '')) + '</div></td><td>' + vaiTag(k, d.id) + '</td><td>' + tagTT(d.trang_thai) + '</td></tr>').join('') + '</tbody></table></div>').join('') +
+            (nut ? '<div class="btns" style="margin-top:8px" data-ck-p="' + esc(x.phong) + '">' + nut + '</div>' : '') +
+            (x.ls.length ? '<details style="margin-top:6px"><summary class="note">Lịch sử giao – nhận chìa (' + x.ls.length + ')</summary>' + x.ls.slice().reverse().map(l => '<div class="note">' + esc(String(l.tg).slice(11, 16)) + ' · ' + esc(l.hd) + (l.ho_ten ? ' – ' + esc(l.ho_ten) : '') + ' · ' + esc(l.nguoi) + '</div>').join('') + '</details>' : '') +
+            (xl ? '<div style="margin-top:6px"><button class="lnk" data-ck-tat="' + esc(x.phong) + '">Không quản lý chìa phòng này</button></div>' : '') + '</div>';
+        }).join('') : '<div class="card empty">Không có phòng nào có đơn QR1 trong ngày.</div>') +
+        (r.tat.length ? '<div class="card"><h2>Phòng không quản lý chìa (' + r.tat.length + ')</h2>' + r.tat.map(t => '<div>' + esc(t.phong) + (t.ten ? ' – ' + esc(t.ten) : '') + (xl ? ' <button class="lnk" data-ck-bat="' + esc(t.phong) + '">Quản lý lại</button>' : '') + '</div>').join('') +
+          '<p class="note">Phòng luôn mở hoặc chìa do GV quản lý phòng giữ. Phòng dùng chung do cán bộ PTN quản lý không tính.</p></div>' : '');
+      nd.querySelectorAll('[data-ck]').forEach(b => { b.onclick = async (e) => { const box = b.closest('[data-ck-p]'), s = box.querySelector('[data-ck-don]');
+        const r2 = await chay(e.target, () => api('cua_xl', { phong: box.dataset.ckP, ngay, hd: b.dataset.ck, don: s ? s.value : '' })); toast('Đã ghi: ' + b.textContent); ve(r2); }; });
+      nd.querySelectorAll('[data-ck-tat],[data-ck-bat]').forEach(b => { b.onclick = async (e) => { const ph = b.dataset.ckTat || b.dataset.ckBat;
+        if (b.dataset.ckTat && !confirm('Không quản lý chìa phòng ' + ph + '? (phòng luôn mở, hoặc chìa do GV quản lý phòng giữ)')) return;
+        ve(await chay(e.target, () => api('cua_tat', { phong: ph, tat: b.dataset.ckTat ? 1 : 0, ngay }))); }; });
+    };
+    ve(await api('cua_ds', { ngay }));
+    $('ck-ngay').onchange = (e) => { if (e.target.value) location.hash = '#/chia-khoa/' + e.target.value; };
+  }
   async function manDon(p) {
     const qr = /^QR[1-8]$/.test(p[1] || '') ? p[1] : 'QR1';
     const tabs = Object.keys(QR_TEN).map(k => '<a class="btn sm ' + (k === qr ? 'chon' : 'o') + '" href="' + (k === 'QR7' ? '#/de-tai' : '#/don/' + k) + '" title="' + esc(QR_TEN[k]) + '">' + k + '</a>').join('');
-    const nd = trang(qr === 'QR7' ? '🌙 Thí nghiệm ngoài giờ (QR7) · đơn đăng ký đợt' : 'Đơn ' + qr + ' · ' + esc(QR_TEN[qr]), (qr === 'QR7' ? '<a class="btn o sm" href="#/de-tai">🎓 Hồ sơ đề tài</a>' : '') + '<button class="btn o sm" id="b-xuat" title="Theo tháng đang chọn (hoặc tất cả)">Xuất Excel / in</button>', '<span class="btns">' + tabs + '</span>');
+    const nd = trang(qr === 'QR7' ? '🌙 Thí nghiệm ngoài giờ (QR7) · đơn đăng ký đợt' : 'Đơn ' + qr + ' · ' + esc(QR_TEN[qr]), (qr === 'QR7' ? '<a class="btn o sm" href="#/de-tai">🎓 Hồ sơ đề tài</a>' : '') + (qr === 'QR1' ? '<a class="btn o sm" href="#/chia-khoa">🔑 Chìa khóa – cửa phòng</a>' : '') + '<button class="btn o sm" id="b-xuat" title="Theo tháng đang chọn (hoặc tất cả)">Xuất Excel / in</button>', '<span class="btns">' + tabs + '</span>');
     const ds = await api('don_ds', { qr }); S.cache.don = ds;
     const laNG = (d) => d.nd && (d.nd.muc === 'ngoai_gio' || d.nd.muc === 'ngd'), locNG = () => !!($('f-ng') && $('f-ng').checked);
     const dem = (f) => ds.filter(f).length, mo = (d) => ['Đã trả – hoàn tất', 'Đã cấp phát', 'Từ chối'].indexOf(d.trang_thai) < 0;
@@ -2029,6 +2067,6 @@
   Q.taiMauKho = taiMauKho;
   Q.hopDon = (id) => hopDon(id); // mở hộp đơn từ trang khác (lịch khung giờ của thiết bị) // tạo bộ file mẫu (kiem-thu)
   Object.assign(Q.TUYEN, {
-    'tong-quan': manHomNay, 'don': manDon, 'de-tai': manDeTai, 'nguoi-dung': manNguoiDung, 'kho': (p) => manKho(p, 'HC'), 'kho-dl': manKhoDL, 'bao-cao': manBaoCao, 'so': manSo, 'cai-dat': manCaiDat, 'bien-ban': manBB
+    'tong-quan': manHomNay, 'don': manDon, 'chia-khoa': manChiaKhoa, 'chia-khoa': manChiaKhoa, 'de-tai': manDeTai, 'nguoi-dung': manNguoiDung, 'kho': (p) => manKho(p, 'HC'), 'kho-dl': manKhoDL, 'bao-cao': manBaoCao, 'so': manSo, 'cai-dat': manCaiDat, 'bien-ban': manBB
   });
 })();
