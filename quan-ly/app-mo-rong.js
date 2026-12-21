@@ -309,17 +309,18 @@
     nd.innerHTML = '<div class="tools"><input type="search" id="q" placeholder="Tìm mã, tên đề tài, GVHD, MSSV…"><select id="f-tt"><option value="chua">Chưa đóng</option>' + S.dm.trang_thai_hs.map(t => '<option>' + esc(t) + '</option>').join('') + '<option value="">Tất cả</option></select>' +
       '<select id="f-th" title="Tháng tạo hồ sơ"><option value="">Tất cả các tháng (' + ds.length + ')</option>' + thangDon(ds).map(t => '<option value="' + t + '">Tháng ' + t.slice(5) + '/' + t.slice(0, 4) + ' (' + ds.filter(x => String(x.tg).slice(0, 7) === t).length + ')</option>').join('') + '</select>' +
       '<select id="f-gv" title="GVHD đã nối với tài khoản GV chưa"><option value="">Mọi GVHD</option><option value="chua">GVHD chưa khớp tài khoản (' + ds.filter(x => !x.gv_khop.length).length + ')</option><option value="khop">Đã khớp / đã gán</option></select>' +
+      '<select id="f-ky" title="Đơn giấy đã ký"><option value="">Mọi bản ký</option><option value="chua">Chưa nhận bản ký (' + ds.filter(x => !x.ban_ky && ['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0).length + ' chưa đóng)</option><option value="co">Đã nhận bản ký</option></select>' +
       '<button class="btn o sm" id="b-xuat-hs" title="Theo bộ lọc đang chọn">Xuất Excel / in</button>' + (coQuyen('de-tai', 'xu_ly') ? '<button class="btn sm" id="b-gan-nhieu" disabled>Gán GVHD cho hồ sơ đã chọn</button>' : '') + '</div><div id="kq"></div>' +
       '<p class="note">Sinh viên tạo hồ sơ ở QR7 trên trang công khai. Đơn giấy có mã QR ở góc – quét bằng điện thoại để mở đúng hồ sơ.</p>';
     const loc = () => {
-      const q = boDau($('q').value), tt = $('f-tt').value, th = $('f-th').value, gvl = $('f-gv').value;
-      return ds.filter(x => (!gvl || (gvl === 'chua') === !x.gv_khop.length) && (!th || String(x.tg).slice(0, 7) === th) && (!q || boDau([x.id, x.ten, x.gvhd, x.nhom.map(m => m.ho_ten + ' ' + m.ma_so).join(' ')].join(' ')).indexOf(q) >= 0) && (tt === '' || (tt === 'chua' ? ['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0 : x.trang_thai === tt)));
+      const q = boDau($('q').value), tt = $('f-tt').value, th = $('f-th').value, gvl = $('f-gv').value, ky = $('f-ky').value;
+      return ds.filter(x => (!ky || (ky === 'co') === !!x.ban_ky && x.trang_thai !== 'Từ chối') && (!gvl || (gvl === 'chua') === !x.gv_khop.length) && (!th || String(x.tg).slice(0, 7) === th) && (!q || boDau([x.id, x.ten, x.gvhd, x.nhom.map(m => m.ho_ten + ' ' + m.ma_so).join(' ')].join(' ')).indexOf(q) >= 0) && (tt === '' || (tt === 'chua' ? ['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0 : x.trang_thai === tt)));
     };
     const ve = () => {
       const l = loc();
       $('kq').innerHTML = !l.length ? '<div class="card empty">Không có hồ sơ.</div>' : '<div class="tbl-wrap"><table><thead><tr>' + (coQuyen('de-tai', 'xu_ly') ? '<th><input type="checkbox" id="chon-hs-tat" title="Chọn tất cả đang hiển thị"></th>' : '') + '<th>Mã</th><th>Đề tài</th><th>Trưởng nhóm</th><th>GVHD</th><th>Phòng – thời gian</th><th>Trạng thái</th></tr></thead><tbody>' +
         l.map(x => '<tr class="click" data-href="#/de-tai/' + esc(x.id) + '">' + (coQuyen('de-tai', 'xu_ly') ? '<td><input type="checkbox" data-chon-hs="' + esc(x.id) + '"></td>' : '') + '<td class="mono">' + esc(x.id) + '</td><td><b>' + esc(x.ten) + '</b><div class="note">' + esc(x.ten_loai + ' · ' + x.nhom.length + ' thành viên') + '</div></td><td>' + esc((x.nhom[0] || {}).ho_ten) + '<div class="note">' + esc((x.nhom[0] || {}).ma_so) + '</div></td><td>' + esc(x.gvhd) + (x.gv_khop.length ? '' : '<div><span class="tag t-warn">chưa khớp tài khoản GV</span></div>') + (x.gv_xn ? '<div class="note" style="color:var(--ok)">✓ GVHD đã xác nhận</div>' : '') +
-          (x.gv_dn ? '<div><span class="tag t-warn">GVHD đề nghị ' + (x.gv_dn.loai === 'gia_han' ? 'gia hạn' : 'kết thúc') + '</span></div>' : '') + '</td><td>' + esc(x.phong) + (x.den_ngay ? '<div class="note">' + ngayVN(x.tu_ngay) + ' → ' + ngayVN(x.den_ngay) + '</div>' : '') + '</td><td>' + tagTT(x.trang_thai) + '</td></tr>').join('') + '</tbody></table></div>';
+          (x.gv_dn ? '<div><span class="tag t-warn">GVHD đề nghị ' + (x.gv_dn.loai === 'gia_han' ? 'gia hạn' : 'kết thúc') + '</span></div>' : '') + '</td><td>' + esc(x.phong) + (x.den_ngay ? '<div class="note">' + ngayVN(x.tu_ngay) + ' → ' + ngayVN(x.den_ngay) + '</div>' : '') + '</td><td>' + tagTT(x.trang_thai) + (!x.ban_ky && ['Đã đóng', 'Từ chối'].indexOf(x.trang_thai) < 0 ? '<div><span class="tag t-warn">chưa nhận bản ký</span></div>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
       ganLink($('kq')); Q.ganDieuHuong(l.map(x => '#/de-tai/' + x.id), 'hồ sơ');
       const nutG = $('b-gan-nhieu'), dem = () => { const n = $('kq').querySelectorAll('[data-chon-hs]:checked').length; if (nutG) { nutG.disabled = !n; nutG.textContent = 'Gán GVHD cho ' + (n || '') + ' hồ sơ đã chọn'; } };
       $('kq').querySelectorAll('[data-chon-hs]').forEach(c => { c.onclick = (e) => { e.stopPropagation(); dem(); }; c.closest('td').onclick = (e) => e.stopPropagation(); });
@@ -327,9 +328,9 @@
       dem();
     };
     // nhớ bộ lọc trong phiên (gán GVHD, quay lại danh sách không mất lọc)
-    try { const o = JSON.parse(sessionStorage.getItem('hs_loc') || '{}'); $('q').value = o.q || ''; [['f-tt', o.tt], ['f-th', o.th], ['f-gv', o.gv]].forEach(([k, v]) => { if (v != null && [...$(k).options].some(x => x.value === v)) $(k).value = v; }); } catch (e) { /* trình duyệt chặn lưu */ }
-    const nho = () => { try { sessionStorage.setItem('hs_loc', JSON.stringify({ q: $('q').value, tt: $('f-tt').value, th: $('f-th').value, gv: $('f-gv').value })); } catch (e) { /* trình duyệt chặn lưu */ } ve(); };
-    $('q').oninput = nho; $('f-tt').onchange = nho; $('f-th').onchange = nho; $('f-gv').onchange = nho; ve();
+    try { const o = JSON.parse(sessionStorage.getItem('hs_loc') || '{}'); $('q').value = o.q || ''; [['f-tt', o.tt], ['f-th', o.th], ['f-gv', o.gv], ['f-ky', o.ky]].forEach(([k, v]) => { if (v != null && [...$(k).options].some(x => x.value === v)) $(k).value = v; }); } catch (e) { /* trình duyệt chặn lưu */ }
+    const nho = () => { try { sessionStorage.setItem('hs_loc', JSON.stringify({ q: $('q').value, tt: $('f-tt').value, th: $('f-th').value, gv: $('f-gv').value, ky: $('f-ky').value })); } catch (e) { /* trình duyệt chặn lưu */ } ve(); };
+    $('q').oninput = nho; $('f-tt').onchange = nho; $('f-th').onchange = nho; $('f-gv').onchange = nho; $('f-ky').onchange = nho; ve();
     if ($('b-gan-nhieu')) $('b-gan-nhieu').onclick = (e) => chay(e.target, () => hopGanGV(null, [...$('kq').querySelectorAll('[data-chon-hs]:checked')].map(c => c.dataset.chonHs)));
     $('b-xuat-hs').onclick = () => { const th = $('f-th').value, l = loc();
       window.PTN_IN.xemTruoc({ ten: 'Ho so de tai ' + (th || homNay()), trang: [window.PTN_IN.bang({ ten: 'Ho so de tai', huong: 'ngang', ky: KY_BC, tieuDe: 'DANH SÁCH HỒ SƠ ĐỀ TÀI KLTN – NCKH (QR7)' + (th ? ' – THÁNG ' + th.slice(5) + '/' + th.slice(0, 4) : ''),
@@ -364,12 +365,12 @@
       (tt === 'Đã đóng' ? '<button class="btn o sm" id="b-in-xn">🖨 Giấy xác nhận hoàn thành</button>' : x.bb ? '<button class="btn o sm" id="b-in-bb-hs">🖨 Biên bản dụng cụ</button>' : '') +
       (tt !== 'Đã đóng' && tt !== 'Từ chối' && coQuyen('de-tai', 'xu_ly') ? '<button class="btn o sm" id="b-sua-hs" title="Sửa phòng, thời gian, thiết bị, thành viên nhóm – lưu lịch sử">✎ Sửa phòng, thiết bị, nhóm</button>' : '') +
       (tt === 'Đã đóng' ? nut('mo_lai', '↺ Mở lại hồ sơ') : '') +
-      (tt === 'Chờ nộp bản ký' ? nut('nhan_don', 'Đã nhận đơn ký', '') : '') + (tt === 'Chờ nộp bản ký' || tt === 'Đã nhận đơn ký' ? nut('duyet', 'Duyệt', '') + nut('tu_choi', 'Từ chối', 'red') : '') +
+      (!x.ban_ky && tt !== 'Từ chối' ? nut('nhan_don', '✓ Đã nhận bản ký', '') : '') + (tt === 'Chờ nộp bản ký' || tt === 'Đã nhận đơn ký' ? nut('duyet', 'Duyệt', '') + nut('tu_choi', 'Từ chối', 'red') : '') +
       (dang ? nut('gia_han', 'Gia hạn') + (tt !== 'Chờ trả đồ' ? nut('cho_tra', 'Chuyển chờ trả đồ') : '') : '') + (dang || tt === 'Đã nhận đơn ký' ? nut('dong', 'Đóng hồ sơ', '') : '') +
       (x.pl === 3 ? nut('thu_phi', 'Ghi đã thu phí') : '') + nut('ghi_chu', 'Ghi chú') + '<label class="btn o sm">Đính kèm (bản ký, minh chứng)<input type="file" id="tep-hs" hidden></label>' +
       (duocXoa() ? '<button class="btn red o sm" id="b-xoa-hs" title="Xóa hồ sơ (thu hồi được ở Lịch sử tải file)">🗑 Xóa hồ sơ</button>' : '') + '</div>';
     h += '<div class="grid g2"><div><div class="card"><h2>' + esc(x.ten) + '</h2><dl class="kv"><dt>Loại</dt><dd>' + esc(x.ten_loai) + '</dd><dt>GVHD</dt><dd>' + esc(x.gvhd) + '<div class="note">' + (x.gv_khop.length ? 'Tài khoản GV: ' + x.gv_khop.map(g => esc(g.ho_ten) + ' (' + esc(g.ma_so) + ')').join(', ') + (x.gv_gan ? ' – PTN đã gán' : ' – khớp theo tên') : '<span class="tag t-warn">Chưa khớp GV đã đăng ký – GVHD chưa thấy nhóm này</span>') +
-        (coQuyen('de-tai', 'xu_ly') ? ' <button class="btn o sm" id="b-gan-gv">Gán GVHD</button>' : '') + '</div></dd><dt>GVHD xác nhận</dt><dd>' + (x.gv_xn ? '✓ ' + esc(x.gv_xn.ho_ten) + ' xác nhận trực tuyến ' + ngayVN(x.gv_xn.tg) + (x.gv_xn.ghi_chu ? ' – ' + esc(x.gv_xn.ghi_chu) : '') : '<span class="note">' + (tt === 'Chờ nộp bản ký' || tt === 'Đã nhận đơn ký' ? 'Chưa xác nhận trên web' : 'Không (duyệt theo đơn giấy)') + '</span>') + '</dd>' + (x.bo_mon ? '<dt>Bộ môn – khoa</dt><dd>' + esc(x.bo_mon) + '</dd>' : '') +
+        (coQuyen('de-tai', 'xu_ly') ? ' <button class="btn o sm" id="b-gan-gv">Gán GVHD</button>' : '') + '</div></dd><dt>GVHD xác nhận</dt><dd>' + (x.gv_xn ? '✓ ' + esc(x.gv_xn.ho_ten) + ' xác nhận trực tuyến ' + ngayVN(x.gv_xn.tg) + (x.gv_xn.ghi_chu ? ' – ' + esc(x.gv_xn.ghi_chu) : '') : '<span class="note">' + (tt === 'Chờ nộp bản ký' || tt === 'Đã nhận đơn ký' ? 'Chưa xác nhận trên web' : 'Không (duyệt theo đơn giấy)') + '</span>') + '</dd><dt>Bản ký</dt><dd>' + (x.ban_ky ? '<span class="tag t-ok">✓ Đã nhận</span> ' + ngayVN(x.ban_ky.tg) + ' · ' + esc(x.ban_ky.nguoi) + (x.tep.some(f => /đã ký|bản ký/i.test(f.mo_ta || '')) ? ' · có tệp đính kèm' : '') : tt === 'Từ chối' ? '<span class="note">—</span>' : '<span class="tag t-warn">Chưa nhận</span><div class="note">Nhóm nộp đơn giấy đã ký → bấm "✓ Đã nhận bản ký" (đính kèm bản scan nếu có).</div>') + '</dd>' + (x.bo_mon ? '<dt>Bộ môn – khoa</dt><dd>' + esc(x.bo_mon) + '</dd>' : '') +
       '<dt>Đơn</dt><dd>' + esc(window.PTN_PHU_LUC.danhSach(x).map(d => d.ten).join('; ')) + '</dd>' + (x.phong ? '<dt>Phòng</dt><dd>' + String(x.phong).split(/\s*,\s*/).map(p => '<a href="#/phong/' + esc(p) + '">' + esc(p) + '</a>').join(', ') + (x.ngoai_gio === 'Có' ? ' · có làm ngoài giờ' : '') + '</dd><dt>Thời gian</dt><dd>' + ngayVN(x.tu_ngay) + ' → ' + hanTag(x.den_ngay) + '</dd>' : '') +
       (x.muc_dich ? '<dt>Mục đích</dt><dd>' + esc(x.muc_dich) + '</dd>' : '') + (x.pl === 3 ? '<dt>Lệ phí</dt><dd>' + esc(x.le_phi || '—') + (x.thu_phi ? ' · <b>đã thu ' + tien(x.thu_phi.so_tien) + '</b> (' + ngayVN(x.thu_phi.ngay) + ', ' + esc(x.thu_phi.nguoi) + ')' : ' · <span class="tag t-warn">chưa thu</span>') + '</dd>' : '') +
       (x.ghi_chu ? '<dt>Ghi chú</dt><dd>' + esc(x.ghi_chu) + '</dd>' : '') + '<dt>Tạo lúc</dt><dd>' + ngayVN(x.tg) + ' · mã máy ' + esc(x.ma_may) + '</dd></dl></div>' +
@@ -402,11 +403,16 @@
     if ($('b-xoa-hs')) $('b-xoa-hs').onclick = async (e) => {
       if (!confirm('Xóa hồ sơ ' + x.id + ' – ' + x.ten + '?\nXóa cả biên bản dụng cụ của hồ sơ (nếu chưa giao đồ); thu hồi được ở Lịch sử tải file.')) return;
       await chay(e.target, () => api('hs_xoa', { id: x.id })); toast('Đã xóa hồ sơ ' + x.id); location.hash = '#/de-tai'; };
-    $('tep-hs').onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      await chay(null, () => guiTep(x.id, f, tt === 'Chờ nộp bản ký' ? 'Đơn đã ký' : 'Tệp hồ sơ'));
-      if (tt === 'Chờ nộp bản ký' && confirm('Ghi nhận "Đã nhận đơn ký" cho hồ sơ này?')) await api('hs_xu_ly', { id: x.id, hd: 'nhan_don' });
-      toast('Đã tải lên'); dieuHuong();
+    $('tep-hs').onchange = (e) => { // đính kèm: chưa ghi nhận bản ký thì đánh dấu sẵn "đây là bản ký"
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      const hoi = !x.ban_ky && tt !== 'Từ chối';
+      moHop('<h2>Đính kèm tệp – ' + esc(x.id) + '</h2><form id="f-tep-hs"><p>📄 ' + esc(f.name) + '</p>' + (hoi ? '<label class="check"><input type="checkbox" id="tep-ky" checked> Đây là bản đơn đã ký – ghi nhận <b>Đã nhận bản ký</b></label>' : '') +
+        '<div class="modal-foot"><button type="button" class="btn o" data-dong>Hủy</button><button class="btn">Tải lên</button></div></form>');
+      $('f-tep-hs').onsubmit = async (ev) => {
+        ev.preventDefault(); const ky = hoi && $('tep-ky').checked;
+        await chay(ev.submitter, async () => { await guiTep(x.id, f, ky || (x.ban_ky && tt === 'Đã nhận đơn ký') ? 'Đơn đã ký' : 'Tệp hồ sơ'); if (ky) await api('hs_xu_ly', { id: x.id, hd: 'nhan_don' }); });
+        dongHop(); toast(ky ? 'Đã tải lên – đã ghi nhận bản ký' : 'Đã tải lên'); dieuHuong();
+      };
     };
     nd.querySelectorAll('[data-hd]').forEach(b => { b.onclick = async (e) => {
       const hd = b.dataset.hd, v = { id: x.id, hd };
@@ -414,6 +420,7 @@
       if (hd === 'gia_han') { v.den_ngay = prompt('Gia hạn đến ngày (yyyy-mm-dd):', x.den_ngay); if (!v.den_ngay) return; }
       if (hd === 'thu_phi') { v.so_tien = prompt('Số tiền đã thu (đ):'); if (!v.so_tien) return; v.ngay = homNay(); }
       if (hd === 'mo_lai') { v.ghi_chu = prompt('Lý do mở lại hồ sơ ' + x.id + ' (ghi vào lịch sử):'); if (!v.ghi_chu) return; }
+      if (hd === 'duyet' && !x.ban_ky && !confirm('Hồ sơ ' + x.id + ' chưa ghi nhận bản ký' + (x.gv_xn ? ' (GVHD đã xác nhận trực tuyến)' : '') + '. Vẫn duyệt?\nNhận đơn giấy sau thì bấm "✓ Đã nhận bản ký" để ghi bổ sung.')) return;
       if (hd === 'dong' && !confirm('Đóng hồ sơ ' + x.id + '? (Hệ thống kiểm tra đã trả đủ dụng cụ, thiết bị, tủ, chìa khóa.)')) return;
       await chay(e.target, () => api('hs_xu_ly', v)); toast('Đã ghi: ' + b.textContent); dieuHuong();
     }; });
