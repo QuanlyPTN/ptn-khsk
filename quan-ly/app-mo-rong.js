@@ -107,7 +107,7 @@
     const vaiTag = (k, id) => id === k.dau && id === k.cuoi ? '<span class="tag t-warn">🔑 mở + 🔒 khóa cửa</span>' : id === k.dau ? '<span class="tag t-warn">🔑 mở cửa</span>' : id === k.cuoi ? '<span class="tag t-warn">🔒 khóa cửa</span>' : '<span class="note">phòng đã mở – không lấy chìa</span>';
     const ve = (r) => {
       const xl = coQuyen('don', 'xu_ly');
-      nd.innerHTML = '<p class="note">GV, SV không giữ chìa khóa. Nhóm đầu của mỗi khối mượn chìa tại ' + esc(r.noi_chia) + ', mở cửa rồi trả chìa ngay; các nhóm sau (phòng đã mở) chỉ đăng ký QR1 và báo PTN; nhóm về sau cùng mượn chìa khóa cửa rồi trả. Khối = các đơn nối nhau, cách nhau dưới ' + r.khoang_trong + ' phút. Chìa mượn quá ' + r.chia_phut + ' phút chưa trả, hoặc hết giờ mà phòng chưa khóa → hiện cảnh báo.</p>' +
+      nd.innerHTML = '<p class="note">GV, SV không giữ chìa khóa. Nhóm đầu của mỗi khối mượn chìa tại ' + esc(r.noi_chia) + ', mở cửa rồi trả chìa ngay; các nhóm sau (phòng đã mở) chỉ đăng ký QR1 và báo PTN; nhóm về sau cùng mượn chìa khóa cửa rồi trả. Khối = các đơn nối nhau, cách nhau dưới ' + r.khoang_trong + ' phút. Chìa mượn quá ' + r.chia_phut + ' phút chưa trả, hoặc hết giờ mà phòng chưa khóa → hiện cảnh báo. Người dùng báo đã làm xong → bấm <b>✓ Xong – trả phòng</b> ở đơn: việc khóa cửa chuyển sang nhóm còn lại về muộn nhất; không còn ai thì người vừa về khóa cửa.</p>' +
         (r.phong.length ? r.phong.map(x => {
           const ds = [].concat(...x.khoi.map(k => k.ds)), kMo = x.khoi.find(k => k.kt > hm) || x.khoi[x.khoi.length - 1], kKhoa = x.khoi.filter(k => k.bd <= hm).pop() || x.khoi[0];
           const chon = (mac) => ds.length ? '<select data-ck-don title="Người mượn chìa">' + ds.map(d => '<option value="' + esc(d.id) + '"' + (d.id === mac ? ' selected' : '') + '>' + esc(d.tu + '–' + d.den + ' · ' + d.ho_ten) + '</option>').join('') + '</select>' : '';
@@ -118,7 +118,7 @@
             (x.chia ? '<span class="tag t-warn">🔑 ' + esc(x.chia.ho_ten) + ' mượn chìa để ' + (x.chia.viec === 'mo' ? 'mở' : 'khóa') + ' cửa – từ ' + esc(x.chia.tg.slice(11, 16)) + (x.chia.sdt ? ' – ' + esc(x.chia.sdt) : '') + '</span>' : '<span class="note">chìa ở PTN</span>') + '</span></div>' +
             x.canh.map(c => '<div class="' + (c.muc === 'nang' ? 'err' : 'note') + '">⚠ ' + esc(c.nd) + '</div>').join('') +
             x.khoi.map((k, i) => '<div style="margin-top:8px"><b>Khối ' + (i + 1) + ': ' + esc(k.bd) + ' – ' + esc(k.kt) + '</b> <span class="note">· ' + k.ds.length + ' đơn</span></div><div class="tbl-wrap"><table><tbody>' +
-              k.ds.map(d => '<tr><td style="white-space:nowrap">' + esc(d.tu + ' – ' + d.den) + '</td><td class="mono"><a href="#/don/QR1/' + esc(d.id) + '">' + esc(d.id) + '</a></td><td><b>' + esc(d.ho_ten) + '</b><div class="note">' + esc(d.ma_so + (d.sdt ? ' · ' + d.sdt : '')) + '</div></td><td>' + vaiTag(k, d.id) + '</td><td>' + tagTT(d.trang_thai) + '</td></tr>').join('') + '</tbody></table></div>').join('') +
+              k.ds.map(d => '<tr><td style="white-space:nowrap">' + esc(d.tu + ' – ' + d.den) + '</td><td class="mono"><a href="#/don/QR1/' + esc(d.id) + '">' + esc(d.id) + '</a></td><td><b>' + esc(d.ho_ten) + '</b><div class="note">' + esc(d.ma_so + (d.sdt ? ' · ' + d.sdt : '')) + '</div></td><td>' + vaiTag(k, d.id) + '</td><td>' + tagTT(d.trang_thai) + (xl && d.tc && d.trang_thai === 'Đang dùng' ? ' <button class="btn g sm" data-ck-xong="' + esc(d.id) + '" title="Người dùng báo đã làm xong – PTN xác nhận trả phòng (tình trạng bình thường)">✓ Xong – trả phòng</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>').join('') +
             (nut ? '<div class="btns" style="margin-top:8px" data-ck-p="' + esc(x.phong) + '">' + nut + '</div>' : '') +
             (x.ls.length ? '<details style="margin-top:6px"><summary class="note">Lịch sử giao – nhận chìa (' + x.ls.length + ')</summary>' + x.ls.slice().reverse().map(l => '<div class="note">' + esc(String(l.tg).slice(11, 16)) + ' · ' + esc(l.hd) + (l.ho_ten ? ' – ' + esc(l.ho_ten) : '') + ' · ' + esc(l.nguoi) + '</div>').join('') + '</details>' : '') +
             (xl ? '<div style="margin-top:6px"><button class="lnk" data-ck-tat="' + esc(x.phong) + '">Không quản lý chìa phòng này</button></div>' : '') + '</div>';
@@ -127,6 +127,10 @@
           '<p class="note">Phòng luôn mở hoặc chìa do GV quản lý phòng giữ. Phòng dùng chung do cán bộ PTN quản lý không tính.</p></div>' : '');
       nd.querySelectorAll('[data-ck]').forEach(b => { b.onclick = async (e) => { const box = b.closest('[data-ck-p]'), s = box.querySelector('[data-ck-don]');
         const r2 = await chay(e.target, () => api('cua_xl', { phong: box.dataset.ckP, ngay, hd: b.dataset.ck, don: s ? s.value : '' })); toast('Đã ghi: ' + b.textContent); ve(r2); }; });
+      nd.querySelectorAll('[data-ck-xong]').forEach(b => { b.onclick = async (e) => { const id = b.dataset.ckXong;
+        if (!confirm('Xác nhận đơn ' + id + ' đã làm xong, trả phòng – tình trạng bình thường?\nCó hư hỏng / thiếu: mở đơn để ghi tình trạng.')) return;
+        const r = await chay(e.target, () => api('don_xu_ly', { id, hd: 'xong_tc' })); toast('Đã xong – trả phòng: ' + id); ve(await api('cua_ds', { ngay }));
+        const k = (r.cua_sau || []).filter(x => x.khoa); if (k.length) alert(k.map(x => '🔒 Phòng ' + x.phong + ' không còn ai đăng ký – giao chìa cho ' + r.ho_ten + ' khóa cửa rồi trả chìa, hoặc PTN tự khóa.').join('\n')); }; });
       nd.querySelectorAll('[data-ck-tat],[data-ck-bat]').forEach(b => { b.onclick = async (e) => { const ph = b.dataset.ckTat || b.dataset.ckBat;
         if (b.dataset.ckTat && !confirm('Không quản lý chìa phòng ' + ph + '? (phòng luôn mở, hoặc chìa do GV quản lý phòng giữ)')) return;
         ve(await chay(e.target, () => api('cua_tat', { phong: ph, tat: b.dataset.ckTat ? 1 : 0, ngay }))); }; });
@@ -174,7 +178,8 @@
       $('kq').querySelectorAll('[data-nhanh]').forEach(b => { b.onclick = async (e) => {
         const [id, hd] = b.dataset.nhanh.split(':'), d = ds.find(x => x.id === id);
         if (hd === 'mo') return hopDon(id);
-        await chay(e.target, () => api('don_xu_ly', { id, hd })); toast(b.textContent + ': ' + id); dieuHuong();
+        if (hd === 'xong_tc' && !confirm('Xác nhận ' + (d ? d.ho_ten + ' ' : '') + '(' + id + ') đã làm xong, trả phòng – tình trạng bình thường?\nCó hư hỏng / thiếu: mở đơn để ghi tình trạng.')) return;
+        const r = await chay(e.target, () => api('don_xu_ly', { id, hd })); toast(b.textContent + ': ' + id); baoCuaSau(r); dieuHuong();
       }; });
     };
     ['q', 'f-tt', 'f-nghi', 'f-th', 'f-ng'].forEach(id => { if (!$(id)) return; $(id).oninput = ve; $(id).onchange = ve; });
@@ -196,7 +201,7 @@
   function nutNhanh(d) {
     const b = (hd, t, cls) => '<button class="btn ' + (cls || 'o') + ' sm" data-nhanh="' + esc(d.id) + ':' + hd + '">' + t + '</button>';
     const coBang = d.qr === 'QR3' || d.qr === 'QR8';
-    if (d.qr === 'QR1' && d.nd.tai_cho && d.trang_thai !== 'Đang mượn') return d.trang_thai === 'Chờ duyệt' ? b('duyet', 'Duyệt') : d.trang_thai === 'Đang dùng' && d.nd.su_co ? b('mo', 'Xử lý sự cố', 'red o') : ''; // tại chỗ: tự chạy (đơn cũ đã giao tay: nhận trả như thường)
+    if (d.qr === 'QR1' && d.nd.tai_cho && d.trang_thai !== 'Đang mượn') return d.trang_thai === 'Chờ duyệt' ? b('duyet', 'Duyệt') : d.trang_thai === 'Đang dùng' && d.nd.su_co ? b('mo', 'Xử lý sự cố', 'red o') : d.trang_thai === 'Đang dùng' ? b('xong_tc', '✓ Xong – trả phòng', 'g') : ''; // tại chỗ: tự chạy (đơn cũ đã giao tay: nhận trả như thường)
     if (d.trang_thai === 'Chờ duyệt') return (coBang ? b('mo', 'Xem – cấp') : b('duyet', 'Duyệt') + b('giao', { QR4: 'Giao chìa', QR6: 'Giao tủ' }[d.qr] || 'Giao', ''));
     if (d.trang_thai === 'Đã duyệt') return coBang ? b('mo', 'Cấp / giao', '') : b('giao', { QR4: 'Giao chìa', QR6: 'Giao tủ' }[d.qr] || 'Giao', '');
     if (d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') return b('mo', d.qr === 'QR5' ? 'Kết thúc' : 'Nhận trả');
@@ -234,13 +239,15 @@
     if (d.nd.muc === 'ngoai_gio' && ['Đã duyệt', 'Đang mượn', 'Đang dùng'].indexOf(tt) >= 0) h += '<div class="btns"><button class="btn red o" data-hd="ket_thuc_ng">🌙 Kết thúc đợt ngoài giờ</button></div><p class="note">Đợt đang hiệu lực: thành viên nhóm đăng ký từng buổi bằng QR1. Kết thúc đợt thì nhóm không đăng ký buổi mới được nữa.</p>';
     const tc = d.qr === 'QR1' && d.nd.tai_cho;
     if (tc) h += '<div class="pre" style="margin-bottom:8px">📍 <b>Đơn sử dụng tại chỗ</b> – chỉ mượn phòng / thiết bị đặt tại phòng, không có đồ mang đi. ' + (tt === 'Chờ duyệt' ? 'Chờ duyệt vì: <b>' + esc(d.nd.ly_cho || '—') + '</b>. Duyệt xong hệ thống tự chạy (không cần giao, nhận trả).' : 'Tự bắt đầu lúc ' + ngayVN(d.tu_ngay) + ', tự kết thúc lúc ' + ngayVN(d.den_ngay) + ' – PTN không cần giao, nhận trả.') +
-      (d.nd.su_co ? '<br>⚠ <b>Người dùng báo sự cố</b> (' + ngayVN(d.nd.su_co.tg) + '): ' + esc(d.nd.su_co.mo_ta) + ' – kiểm tra rồi bấm <b>Nhận trả</b>, chọn tình trạng.' : '') + '</div>' +
+      (d.nd.su_co ? '<br>⚠ <b>Người dùng báo sự cố</b> (' + ngayVN(d.nd.su_co.tg) + '): ' + esc(d.nd.su_co.mo_ta) + ' – kiểm tra rồi chọn tình trạng, bấm <b>✓ Đã xong – trả phòng</b>.' : '') + (tt === 'Đang dùng' ? '<br>Người dùng báo PTN đã làm xong → chọn tình trạng phòng, thiết bị rồi bấm <b>✓ Đã xong – trả phòng</b>.' : '') + '</div>' +
       (tt === 'Chờ duyệt' ? '<div class="btns"><button class="btn" data-hd="duyet">Duyệt</button></div><div class="form-grid" style="margin-top:8px">' + o('ly_do', 'Lý do từ chối', { full: 1 }) + '</div><button class="btn red sm" data-hd="tu_choi">Từ chối</button>'
         : tt === 'Đã duyệt' || tt === 'Đang dùng' ? '<div class="form-grid" style="margin-top:8px">' + o('ly_do', 'Lý do hủy (người mượn nhận thông báo)', { full: 1 }) + '</div><button class="btn red o sm" data-hd="huy_tc">Hủy đơn</button>' : '');
     if (choGiao && !tc) h += '<div class="btns">' + (tt === 'Chờ duyệt' && !coBang ? '<button class="btn o" data-hd="duyet">Duyệt</button>' : '') + (tt === 'Chờ duyệt' && coBang ? '<button class="btn o" data-hd="duyet">Duyệt (chưa cấp)</button>' : '') +
       '<button class="btn" data-hd="giao">' + ({ QR3: 'Ghi đã cấp → cộng vào biên bản', QR4: 'Giao chìa khóa', QR6: 'Giao chìa tủ', QR8: 'Ghi đã giao → biên bản dụng cụ' }[d.qr] || 'Đã giao') + '</button></div>' +
       '<div class="form-grid" style="margin-top:8px">' + o('ly_do', 'Lý do từ chối', { full: 1 }) + '</div><button class="btn red sm" data-hd="tu_choi">Từ chối</button>';
-    if (dangMo) h += '<div class="form-grid">' + (TINH_TRANG_TRA[d.qr] ? o('tinh_trang', 'Tình trạng khi trả', { select: TINH_TRANG_TRA[d.qr] }) : '') + o('ghi_chu_tra', 'Ghi chú', {}) + '</div>' +
+    if (tc && tt === 'Đang dùng') h += '<div class="form-grid" style="margin-top:8px">' + o('tinh_trang', 'Tình trạng phòng, thiết bị khi trả', { select: TINH_TRANG_TRA.QR1 }) + o('ghi_chu_tra', 'Mô tả hư hỏng / thiếu (nếu có)', {}) + '</div>' +
+      '<div class="btns"><button class="btn g" data-hd="xong_tc">✓ Đã xong – trả phòng</button></div>';
+    else if (dangMo) h += '<div class="form-grid">' + (TINH_TRANG_TRA[d.qr] ? o('tinh_trang', 'Tình trạng khi trả', { select: TINH_TRANG_TRA[d.qr] }) : '') + o('ghi_chu_tra', 'Ghi chú', {}) + '</div>' +
       '<div class="btns"><button class="btn" data-hd="tra">' + (d.qr === 'QR5' ? 'Kết thúc sử dụng' : { QR4: 'Nhận lại chìa khóa', QR6: 'Trả tủ', QR8: 'Nhận trả dụng cụ' }[d.qr] || 'Nhận trả') + '</button>' +
       (tt === 'Đang mượn' && d.qua_han ? '<button class="btn o" data-hd="doi">Ghi nhận đã đòi / nhắc trả' + (d.nd.so_lan_doi ? ' (đã ' + d.nd.so_lan_doi + ' lần)' : '') + '</button>' : '') + '</div>';
     h += '<div class="btns" style="margin-top:10px"><input type="text" id="gc" placeholder="Thêm ghi chú…" style="flex:1"><button class="btn o sm" data-hd="ghi_chu">Ghi chú</button><label class="btn o sm">Đính kèm tệp<input type="file" id="tep-don" hidden></label></div></div>' +
@@ -270,10 +277,18 @@
       if (hd === 'huy_tc' && !confirm('Hủy đơn ' + id + '? Người mượn nhận thông báo kèm lý do.')) return;
       if (hd === 'ghi_chu') { x.ghi_chu = $('gc').value.trim(); if (!x.ghi_chu) return toast('Nhập ghi chú', true); }
       if (hd === 'ket_thuc_ng' && !confirm('Kết thúc đợt thí nghiệm ngoài giờ ' + id + '?\nNhóm sinh viên sẽ không đăng ký buổi mới bằng QR1 được nữa.')) return;
+      if (hd === 'xong_tc') { x.tinh_trang = body.querySelector('[name=tinh_trang]').value; x.ghi_chu = body.querySelector('[name=ghi_chu_tra]').value.trim(); if (x.tinh_trang !== 'Bình thường' && !x.ghi_chu) return toast('Mô tả hư hỏng / thiếu', true); }
       if (hd === 'tra') { const t2 = body.querySelector('[name=tinh_trang]'); x.tinh_trang = t2 ? t2.value : ''; x.ghi_chu = body.querySelector('[name=ghi_chu_tra]').value.trim(); }
       if (hd === 'giao' && coBang) { x.dong = [...body.querySelectorAll('[data-i]')].map(i => ({ i: +i.dataset.i, sl: +i.value || 0 })); const bb = body.querySelector('[name=bb]'); if (bb) x.bb = bb.value; }
-      await chay(e.target, () => api('don_xu_ly', x)); toast('Đã ghi: ' + b.textContent); dongHop(); dieuHuong();
+      const r = await chay(e.target, () => api('don_xu_ly', x)); toast('Đã ghi: ' + b.textContent); dongHop(); baoCuaSau(r); dieuHuong();
     }; });
+  }
+  // sau khi PTN xác nhận đơn tại chỗ đã xong: phòng không còn ai → nhắc khóa cửa; còn người → báo nhóm khóa cửa (việc khóa cửa chuyển theo giờ về thật)
+  function baoCuaSau(r) {
+    const ds = (r && r.cua_sau) || []; if (!ds.length) return;
+    const k = ds.filter(x => x.khoa);
+    if (k.length) { if (confirm(k.map(x => '🔒 Phòng ' + x.phong + ' không còn ai đăng ký – giao chìa cho ' + r.ho_ten + ' khóa cửa rồi trả chìa, hoặc PTN tự khóa.').join('\n') + '\n\nMở trang Chìa khóa – cửa phòng?')) location.hash = '#/chia-khoa'; }
+    else toast(ds.map(x => 'Phòng ' + x.phong + ' còn ' + x.con + ' đơn' + (x.cuoi ? ' – nhóm khóa cửa: ' + x.cuoi : '')).join(' · '));
   }
 
   // ---------------- Người dùng trang dùng chung: một người – một máy; đề nghị sửa thông tin / chuyển máy ----------------

@@ -1414,7 +1414,11 @@
     danhDau($('f'));
     $('f').onsubmit = async (e) => {
       e.preventDefault(); const v = giaTri(e.target); $('sb').disabled = true;
-      try { await api('ck_ket_thuc', { id, khoa: may().khoa, tinh_trang: v.tinh_trang, ghi_chu: v.ghi_chu }); toast('Đã kết thúc sử dụng'); location.hash = '#/don-cua-toi'; trangDonCuaToi(); }
+      try { const r = await api('ck_ket_thuc', { id, khoa: may().khoa, tinh_trang: v.tinh_trang, ghi_chu: v.ghi_chu }); toast('Đã kết thúc sử dụng');
+        const k = ((r && r.cua_sau) || []).filter(x => x.khoa); // không còn ai trong phòng → người vừa về khóa cửa
+        if (k.length) return M('<div class="card"><h2>🔒 Bạn là người rời phòng cuối</h2>' + k.map(x => '<p>Phòng <b>' + esc(x.phong) + '</b> không còn nhóm nào sử dụng. Trước khi về, đến PTN ' + esc(x.noi_chia) + ' mượn chìa, <b>khóa cửa rồi trả chìa ngay</b> (hoặc báo PTN khóa cửa).</p>').join('') +
+          '<button class="btn" id="b-hieu">Đã hiểu</button></div>'), $('b-hieu').onclick = () => { location.hash = '#/don-cua-toi'; trangDonCuaToi(); };
+        location.hash = '#/don-cua-toi'; trangDonCuaToi(); }
       catch (err) { $('sb').disabled = false; $('err').textContent = err.message; }
     };
   }
