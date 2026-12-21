@@ -715,7 +715,7 @@
         M('<div class="card msg"><div class="ok">✓</div><h2>Đã gửi ' + (ng1 ? 'đơn đăng ký thí nghiệm ngoài giờ' : qr) + '</h2><p>Mã đơn <b>' + esc(r.id) + '</b> · ' + tagTT(r.trang_thai) + '</p><p class="note">' +
           (ng1 ? tbXNGui(r.xn || []) + '</p>' +
             '<div class="dong-don" style="justify-content:center;gap:8px"><button type="button" class="nho" id="in-ngay">Xem – in đơn</button><button type="button" class="nho o" id="word-ngay">Word</button></div><p class="note">' : '') +
-          (ng1 ? '' : qr === 'QR5' ? 'Bắt đầu tính giờ sử dụng từ ' + esc(r.tg.slice(11)) + '. Dùng xong, vào <b>Đơn của tôi</b> bấm <b>Kết thúc sử dụng</b>.' : 'Cán bộ PTN sẽ xử lý; theo dõi trạng thái ở <b>Đơn của tôi</b>. Mang theo thẻ SV / CCCD khi nhận đồ.') + '</p>' +
+          (ng1 ? '' : qr === 'QR5' ? 'Bắt đầu tính giờ sử dụng từ ' + esc(r.tg.slice(11)) + '. Dùng xong, vào <b>Đơn của tôi</b> bấm <b>Kết thúc sử dụng</b>.' : r.tai_cho ? (r.trang_thai === 'Đã duyệt' ? '📍 Đơn sử dụng tại chỗ đã được <b>duyệt tự động</b>. Đến giờ đăng ký vào sử dụng; hết giờ hệ thống tự kết thúc, không cần đến PTN nhận, trả. Không dùng nữa thì vào <b>Đơn của tôi</b> bấm <b>Hủy đăng ký</b>.' : '⏳ Đơn chờ PTN duyệt: ' + esc(r.ly_cho || '') + '. Theo dõi ở <b>Đơn của tôi</b>.') : 'Cán bộ PTN sẽ xử lý; theo dõi trạng thái ở <b>Đơn của tôi</b>. Mang theo thẻ SV / CCCD khi nhận đồ.') + '</p>' +
           '<a class="btn" href="#/don-cua-toi">Đơn của tôi</a><a class="btn o" href="#/">Về trang chủ</a></div>');
         if (ng1) { const mo = async (word) => { const t = await api('ck_cua_toi', { khoa: may().khoa }), x = t.don.find(y => y.id === r.id); if (x) inDon(x, word); };
           $('in-ngay').onclick = () => mo(false).catch(err => toast(err.message, true)); $('word-ngay').onclick = () => mo(true).catch(err => toast(err.message, true)); }
@@ -1310,6 +1310,11 @@
       '<div>' + esc(d.ten_qr) + '</div><div class="note">' + esc(chiTiet(d)) + '</div><div class="note">Gửi ' + ngayVN(d.tg) + (d.nguoi_xu_ly ? ' · xử lý: ' + esc(d.nguoi_xu_ly) : '') + '</div>' +
       (d.ly_do ? '<div class="err">Lý do: ' + esc(d.ly_do) + '</div>' : '') + (d.nd.muc === 'ngoai_gio' ? dongXN(d) + (['Chờ duyệt', 'Từ chối', 'Đã trả – hoàn tất'].indexOf(d.trang_thai) < 0 ? '<div class="pre">🌙 Đợt đang hiệu lực (đến khi PTN xác nhận kết thúc). Mỗi buổi đến làm: thành viên trong nhóm quét QR1 → chọn <b>Ngoài giờ ' + esc(d.id) + '</b> → chọn ngày, giờ, thiết bị → gửi (tự duyệt).</div>' : '') : '') +
       (d.qr === 'QR5' && d.trang_thai === 'Đang dùng' ? '<button class="btn g" data-kt="' + esc(d.id) + '" style="margin-top:8px">Kết thúc sử dụng</button>' : '') +
+      (d.qr === 'QR1' && d.nd.tai_cho ? (d.trang_thai === 'Chờ duyệt' && d.nd.ly_cho ? '<div class="note">⏳ Chờ PTN duyệt: ' + esc(d.nd.ly_cho) + '</div>' : '') +
+        (['Đã duyệt', 'Đang dùng'].indexOf(d.trang_thai) >= 0 && !d.nd.su_co ? '<div class="note">📍 Sử dụng tại chỗ: ' + (d.trang_thai === 'Đã duyệt' ? 'tự bắt đầu lúc ' + ngayVN(d.tu_ngay) : 'đang sử dụng') + ', tự kết thúc lúc ' + ngayVN(d.den_ngay) + ' – không cần đến PTN nhận, trả.</div>' : '') +
+        (d.nd.su_co && d.trang_thai === 'Đang dùng' ? '<div class="err">⚠ Đã báo sự cố – chờ PTN kiểm tra.</div>' : '') +
+        '<div class="dong-don" style="gap:6px;justify-content:flex-start">' + (d.trang_thai === 'Đang dùng' && !d.nd.su_co ? '<button class="btn g" data-kt="' + esc(d.id) + '">Kết thúc sớm / báo sự cố</button>' : '') +
+        (d.trang_thai === 'Đã duyệt' || d.trang_thai === 'Chờ duyệt' ? '<button class="btn o" data-huy-tc="' + esc(d.id) + '">Hủy đăng ký</button>' : '') + '</div>' : '') +
       (window.PTN_DON_QR && window.PTN_DON_QR.coMau(d.qr) && d.trang_thai !== 'Từ chối' ? '<div class="dong-don"><span>📄 ' + esc(window.PTN_DON_QR.tenDon(d)) + '</span><span><button type="button" class="nho" data-in-don="' + esc(d.id) + '">Xem – in</button><button type="button" class="nho o" data-word-don="' + esc(d.id) + '">Word</button></span></div>' : '') + '</div>';
     // thí nghiệm ngoài giờ: dòng xác nhận của từng GV; GV có tên xác nhận → mục "Xác nhận ngoài giờ"
     const dongXN = (d) => '<div class="note">' + (d.nd.xn || []).map(x => (x.vai === 'th' ? 'GV dạy thực hành' : 'GV quản lý phòng ' + esc(x.phong)) + (x.ten ? ' (' + esc(x.ten) + ')' : '') + ': ' +
@@ -1377,6 +1382,8 @@
     document.querySelectorAll('[data-xn]').forEach(b => { b.onclick = () => inGiayXN(r.ho_so.find(x => x.id === b.dataset.xn), b); });
     document.querySelectorAll('[data-mc]').forEach(i => { i.onchange = async () => { const f = i.files[0]; if (!f) return; try { await guiMinhChung(i.dataset.mc, f); toast('Đã tải minh chứng'); trangDonCuaToi(); } catch (e) { toast(e.message, true); } }; });
     document.querySelectorAll('[data-kt]').forEach(b => { b.onclick = () => hopKetThuc(b.dataset.kt); });
+    document.querySelectorAll('[data-huy-tc]').forEach(b => { b.onclick = async () => { if (!confirm('Hủy đăng ký đơn ' + b.dataset.huyTc + '?')) return; b.disabled = true;
+      try { await api('ck_ket_thuc', { id: b.dataset.huyTc, khoa: may().khoa, huy: 1 }); toast('Đã hủy đăng ký'); trangDonCuaToi(); } catch (err) { b.disabled = false; toast(err.message, true); } }; });
     document.querySelectorAll('[data-in-xn]').forEach(b => { b.onclick = () => inDon(dsXN.find(x => x.id === b.dataset.inXn), false); });
     document.querySelectorAll('[data-xn-ok],[data-xn-no]').forEach(b => { b.onclick = async () => { const id = b.dataset.xnOk || b.dataset.xnNo, dy = !!b.dataset.xnOk, yk = (document.querySelector('[data-xn-yk="' + id + '"]') || {}).value || '';
       if (!dy && !yk.trim()) return toast('Ghi ý kiến (lý do không đồng ý)', true);

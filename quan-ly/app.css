@@ -176,6 +176,11 @@ th { text-align: left; background: #F2F4F9; color: #2E3648; font-weight: 700; fo
 td { padding: 9px 12px; border-bottom: 1px solid var(--line-2); vertical-align: top; }
 tbody tr:last-child td { border-bottom: 0; }
 tr.click { cursor: pointer; }
+/* QR1: đơn có thiết bị kho / dụng cụ mang đi – phải thu lại (21/12/2026) */
+tr.don-mang td { background: rgba(255, 193, 7, .16); }
+tr.don-qh td { background: rgba(229, 57, 53, .13); }
+tr.don-mang td:first-child, tr.don-qh td:first-child { box-shadow: inset 3px 0 0 #E0A800; }
+tr.don-qh td:first-child { box-shadow: inset 3px 0 0 #D32F2F; }
 tr.click:hover td { background: #F7F9FE; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .mono { font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 13.5px; color: #222A3B; font-weight: 500; }

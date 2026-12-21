@@ -106,7 +106,8 @@
     const dem = (f) => ds.filter(f).length, mo = (d) => ['Đã trả – hoàn tất', 'Đã cấp phát', 'Từ chối'].indexOf(d.trang_thai) < 0;
     nd.innerHTML = '<div class="tools"><input type="search" id="q" placeholder="Tìm tên, MSSV, mã đơn, phòng, nội dung…"><select id="f-tt">' +
       [['chua', 'Chưa xong (' + dem(mo) + ')'], ['Chờ duyệt', 'Chờ duyệt (' + dem(d => d.trang_thai === 'Chờ duyệt') + ')'], ['Đã duyệt', 'Đã duyệt (' + dem(d => d.trang_thai === 'Đã duyệt') + ')'],
-        ['dang', 'Đang mượn / đang dùng (' + dem(d => d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') + ')'], ['qh', 'Quá hạn (' + dem(d => d.qua_han) + ')'],
+        ['dang', 'Đang mượn / đang dùng (' + dem(d => d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') + ')'],
+        ...(qr === 'QR1' ? [['mang', '📦 Mang đi – chưa thu lại (' + dem(d => d.mang_di && d.trang_thai === 'Đang mượn') + ')'], ['tc', '📍 Tại chỗ (' + dem(d => d.nd.tai_cho) + ')']] : []), ['qh', 'Quá hạn (' + dem(d => d.qua_han) + ')'],
         qr === 'QR3' ? ['Đã cấp phát', 'Đã cấp phát (' + dem(d => d.trang_thai === 'Đã cấp phát') + ')'] : ['Đã trả – hoàn tất', 'Hoàn tất (' + dem(d => d.trang_thai === 'Đã trả – hoàn tất') + ')'], ['Từ chối', 'Từ chối (' + dem(d => d.trang_thai === 'Từ chối') + ')'], ['', 'Tất cả (' + ds.length + ')']]
         .map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select>' +
       // tháng gửi đơn: xem, xuất Excel / in theo tháng hoặc tất cả
@@ -115,11 +116,12 @@
     const ve = () => {
       const q = boDau($('q').value), tt = $('f-tt').value, nghi = $('f-nghi').checked, th = $('f-th').value;
       const l = ds.filter(d => (!th || String(d.tg).slice(0, 7) === th) && (!q || boDau([d.id, d.ho_ten, d.ma_so, d.sdt, tomTat(d)].join(' ')).indexOf(q) >= 0) && (!nghi || d.nghi) && (!locNG() || laNG(d)) &&
-        (tt === '' || (tt === 'chua' ? mo(d) : tt === 'dang' ? (d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') : tt === 'qh' ? d.qua_han : d.trang_thai === tt)));
+        (tt === '' || (tt === 'chua' ? mo(d) : tt === 'mang' ? d.mang_di && d.trang_thai === 'Đang mượn' : tt === 'tc' ? !!d.nd.tai_cho : tt === 'dang' ? (d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') : tt === 'qh' ? d.qua_han : d.trang_thai === tt)));
       $('kq').innerHTML = !l.length ? '<div class="card empty">Không có đơn nào.</div>' : '<div class="tbl-wrap"><table><thead><tr>' + (duocXoa() ? '<th style="width:28px"><input type="checkbox" id="chon-het-don" title="Chọn tất cả đơn đang hiện"></th>' : '') + '<th>Mã đơn</th><th>Gửi lúc</th><th>Người đăng ký</th>' + ((qr === 'QR1' || qr === 'QR7') ? '<th>Phòng</th><th>Thiết bị – dụng cụ mượn thêm</th>' : '<th>Nội dung</th>') + '<th>Thời gian</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
-        l.slice(0, 500).map(d => '<tr class="click" data-id="' + esc(d.id) + '">' + (duocXoa() ? '<td><input type="checkbox" data-chon-don="' + esc(d.id) + '"></td>' : '') + '<td class="mono">' + esc(d.id) + '</td><td style="white-space:nowrap">' + ngayVN(d.tg) + '</td><td><b>' + esc(d.ho_ten) + '</b><div class="note">' + esc(d.ma_so + ' · ' + d.doi_tuong) + '</div>' +
+        l.slice(0, 500).map(d => '<tr class="click' + (d.mang_di && mo(d) && d.trang_thai !== 'Từ chối' ? (d.qua_han ? ' don-qh' : ' don-mang') : '') + '" data-id="' + esc(d.id) + '">' + (duocXoa() ? '<td><input type="checkbox" data-chon-don="' + esc(d.id) + '"></td>' : '') + '<td class="mono">' + esc(d.id) + '</td><td style="white-space:nowrap">' + ngayVN(d.tg) + '</td><td><b>' + esc(d.ho_ten) + '</b><div class="note">' + esc(d.ma_so + ' · ' + d.doi_tuong) + '</div>' +
           (d.nghi ? '<span class="tag t-bad" title="Một máy gửi cho nhiều người, hoặc một người gửi từ nhiều máy">⚠ nghi đăng ký thay</span>' : '') + (d.nd.dang_ky_thay ? ' <span class="tag t-gray">SV đăng ký thay GV</span>' : '') + (laNG(d) ? ' <span class="tag t-warn" title="' + esc(d.nd.xn_txt || '') + '">🌙 ' + (d.nd.muc === 'ngd' ? 'buổi ngoài giờ – đợt ' + esc(d.nd.ngd) : 'đợt ngoài giờ') + '</span>' : '') + '</td>' + (qr === 'QR1'
-            ? '<td style="white-space:nowrap">' + dsPhongDon(d).map(x => '<div><b>' + esc(x) + '</b></div>').join('') + '</td><td>' +
+            ? '<td style="white-space:nowrap">' + dsPhongDon(d).map(x => '<div><b>' + esc(x) + '</b></div>').join('') + (d.mang_di ? (mo(d) ? '<div><span class="tag t-warn">📦 Mang đi – phải thu lại</span></div>' : '<div class="note">📦 mang đi</div>') : d.nd.tai_cho ? '<div class="note">📍 tại chỗ</div>' : '') +
+              (d.nd.su_co && d.trang_thai === 'Đang dùng' ? '<div><span class="tag t-bad">⚠ báo sự cố</span></div>' : '') + (d.nd.ly_cho && d.trang_thai === 'Chờ duyệt' ? '<div class="note" style="white-space:normal;max-width:220px">⏳ ' + esc(d.nd.ly_cho) + '</div>' : '') + '</td><td>' +
               (dsMuonThem(d).length ? dsMuonThem(d).map(x => '<div>• ' + esc(x) + '</div>').join('') : '<div class="note">—</div>') +
               (mucDichQR1(d) ? '<div class="note" style="margin-top:4px">' + esc(mucDichQR1(d)) + '</div>' : '') + '</td>'
             : '<td>' + esc(tomTat(d)).slice(0, 200) + '</td>') + '<td>' + thoiGian(d) + '</td><td>' + tagTT(d.trang_thai, d.qua_han) + '</td><td class="btns">' + nutNhanh(d) + '</td></tr>').join('') +
@@ -157,6 +159,7 @@
   function nutNhanh(d) {
     const b = (hd, t, cls) => '<button class="btn ' + (cls || 'o') + ' sm" data-nhanh="' + esc(d.id) + ':' + hd + '">' + t + '</button>';
     const coBang = d.qr === 'QR3' || d.qr === 'QR8';
+    if (d.qr === 'QR1' && d.nd.tai_cho && d.trang_thai !== 'Đang mượn') return d.trang_thai === 'Chờ duyệt' ? b('duyet', 'Duyệt') : d.trang_thai === 'Đang dùng' && d.nd.su_co ? b('mo', 'Xử lý sự cố', 'red o') : ''; // tại chỗ: tự chạy (đơn cũ đã giao tay: nhận trả như thường)
     if (d.trang_thai === 'Chờ duyệt') return (coBang ? b('mo', 'Xem – cấp') : b('duyet', 'Duyệt') + b('giao', { QR4: 'Giao chìa', QR6: 'Giao tủ' }[d.qr] || 'Giao', ''));
     if (d.trang_thai === 'Đã duyệt') return coBang ? b('mo', 'Cấp / giao', '') : b('giao', { QR4: 'Giao chìa', QR6: 'Giao tủ' }[d.qr] || 'Giao', '');
     if (d.trang_thai === 'Đang mượn' || d.trang_thai === 'Đang dùng') return b('mo', d.qr === 'QR5' ? 'Kết thúc' : 'Nhận trả');
@@ -192,7 +195,12 @@
       '</tbody></table></div><p class="note">Hệ thống tự tìm GV theo tên (bỏ ThS., TS.…). Tên lệch hoặc GV đăng ký sau khi SV gửi đơn → chọn đúng GV rồi bấm <b>Gán</b>: GV nhận thông báo và xác nhận ở "Đơn của tôi".</p>';
     h += '<h2 style="margin-top:12px">Xử lý</h2><div id="xl">';
     if (d.nd.muc === 'ngoai_gio' && ['Đã duyệt', 'Đang mượn', 'Đang dùng'].indexOf(tt) >= 0) h += '<div class="btns"><button class="btn red o" data-hd="ket_thuc_ng">🌙 Kết thúc đợt ngoài giờ</button></div><p class="note">Đợt đang hiệu lực: thành viên nhóm đăng ký từng buổi bằng QR1. Kết thúc đợt thì nhóm không đăng ký buổi mới được nữa.</p>';
-    if (choGiao) h += '<div class="btns">' + (tt === 'Chờ duyệt' && !coBang ? '<button class="btn o" data-hd="duyet">Duyệt</button>' : '') + (tt === 'Chờ duyệt' && coBang ? '<button class="btn o" data-hd="duyet">Duyệt (chưa cấp)</button>' : '') +
+    const tc = d.qr === 'QR1' && d.nd.tai_cho;
+    if (tc) h += '<div class="pre" style="margin-bottom:8px">📍 <b>Đơn sử dụng tại chỗ</b> – chỉ mượn phòng / thiết bị đặt tại phòng, không có đồ mang đi. ' + (tt === 'Chờ duyệt' ? 'Chờ duyệt vì: <b>' + esc(d.nd.ly_cho || '—') + '</b>. Duyệt xong hệ thống tự chạy (không cần giao, nhận trả).' : 'Tự bắt đầu lúc ' + ngayVN(d.tu_ngay) + ', tự kết thúc lúc ' + ngayVN(d.den_ngay) + ' – PTN không cần giao, nhận trả.') +
+      (d.nd.su_co ? '<br>⚠ <b>Người dùng báo sự cố</b> (' + ngayVN(d.nd.su_co.tg) + '): ' + esc(d.nd.su_co.mo_ta) + ' – kiểm tra rồi bấm <b>Nhận trả</b>, chọn tình trạng.' : '') + '</div>' +
+      (tt === 'Chờ duyệt' ? '<div class="btns"><button class="btn" data-hd="duyet">Duyệt</button></div><div class="form-grid" style="margin-top:8px">' + o('ly_do', 'Lý do từ chối', { full: 1 }) + '</div><button class="btn red sm" data-hd="tu_choi">Từ chối</button>'
+        : tt === 'Đã duyệt' || tt === 'Đang dùng' ? '<div class="form-grid" style="margin-top:8px">' + o('ly_do', 'Lý do hủy (người mượn nhận thông báo)', { full: 1 }) + '</div><button class="btn red o sm" data-hd="huy_tc">Hủy đơn</button>' : '');
+    if (choGiao && !tc) h += '<div class="btns">' + (tt === 'Chờ duyệt' && !coBang ? '<button class="btn o" data-hd="duyet">Duyệt</button>' : '') + (tt === 'Chờ duyệt' && coBang ? '<button class="btn o" data-hd="duyet">Duyệt (chưa cấp)</button>' : '') +
       '<button class="btn" data-hd="giao">' + ({ QR3: 'Ghi đã cấp → cộng vào biên bản', QR4: 'Giao chìa khóa', QR6: 'Giao chìa tủ', QR8: 'Ghi đã giao → biên bản dụng cụ' }[d.qr] || 'Đã giao') + '</button></div>' +
       '<div class="form-grid" style="margin-top:8px">' + o('ly_do', 'Lý do từ chối', { full: 1 }) + '</div><button class="btn red sm" data-hd="tu_choi">Từ chối</button>';
     if (dangMo) h += '<div class="form-grid">' + (TINH_TRANG_TRA[d.qr] ? o('tinh_trang', 'Tình trạng khi trả', { select: TINH_TRANG_TRA[d.qr] }) : '') + o('ghi_chu_tra', 'Ghi chú', {}) + '</div>' +
@@ -221,7 +229,8 @@
       await chay(e.target, () => api('don_xu_ly', { id, hd: 'gan_gv_xn', i: +i, ma_so: ma })); toast('Đã chỉ định – GV nhận thông báo'); hopDon(id); }; });
     body.querySelectorAll('[data-hd]').forEach(b => { b.onclick = async (e) => {
       const hd = b.dataset.hd, x = { id, hd };
-      if (hd === 'tu_choi') { x.ly_do = body.querySelector('[name=ly_do]').value.trim(); if (!x.ly_do) return toast('Nhập lý do từ chối', true); }
+      if (hd === 'tu_choi' || hd === 'huy_tc') { x.ly_do = body.querySelector('[name=ly_do]').value.trim(); if (!x.ly_do) return toast(hd === 'huy_tc' ? 'Nhập lý do hủy' : 'Nhập lý do từ chối', true); }
+      if (hd === 'huy_tc' && !confirm('Hủy đơn ' + id + '? Người mượn nhận thông báo kèm lý do.')) return;
       if (hd === 'ghi_chu') { x.ghi_chu = $('gc').value.trim(); if (!x.ghi_chu) return toast('Nhập ghi chú', true); }
       if (hd === 'ket_thuc_ng' && !confirm('Kết thúc đợt thí nghiệm ngoài giờ ' + id + '?\nNhóm sinh viên sẽ không đăng ký buổi mới bằng QR1 được nữa.')) return;
       if (hd === 'tra') { const t2 = body.querySelector('[name=tinh_trang]'); x.tinh_trang = t2 ? t2.value : ''; x.ghi_chu = body.querySelector('[name=ghi_chu_tra]').value.trim(); }
