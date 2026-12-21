@@ -1316,7 +1316,6 @@
         '<div class="dong-don" style="gap:6px;justify-content:flex-start">' + (d.trang_thai === 'Đang dùng' && !d.nd.su_co ? '<button class="btn g" data-kt="' + esc(d.id) + '">Kết thúc sớm / báo sự cố</button>' : '') +
         (d.trang_thai === 'Đã duyệt' || d.trang_thai === 'Chờ duyệt' ? '<button class="btn o" data-huy-tc="' + esc(d.id) + '">Hủy đăng ký</button>' : '') + '</div>' : '') +
       khoiVaiCua(d.cua, d.noi_chia) +
-      khoiVaiCua(d.cua, d.noi_chia) +
       (window.PTN_DON_QR && window.PTN_DON_QR.coMau(d.qr) && d.trang_thai !== 'Từ chối' ? '<div class="dong-don"><span>📄 ' + esc(window.PTN_DON_QR.tenDon(d)) + '</span><span><button type="button" class="nho" data-in-don="' + esc(d.id) + '">Xem – in</button><button type="button" class="nho o" data-word-don="' + esc(d.id) + '">Word</button></span></div>' : '') + '</div>';
     // thí nghiệm ngoài giờ: dòng xác nhận của từng GV; GV có tên xác nhận → mục "Xác nhận ngoài giờ"
     const dongXN = (d) => '<div class="note">' + (d.nd.xn || []).map(x => (x.vai === 'th' ? 'GV dạy thực hành' : 'GV quản lý phòng ' + esc(x.phong)) + (x.ten ? ' (' + esc(x.ten) + ')' : '') + ': ' +

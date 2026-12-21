@@ -58,7 +58,6 @@
     if (h.nd_cho) canh.push('⚠ <a href="#/nguoi-dung">' + h.nd_cho + ' đề nghị sửa thông tin / chuyển máy của người dùng chờ duyệt</a>');
     h.so.forEach(s => canh.push('⚠ <a href="#/so/' + s.loai + '">' + esc(s.ten) + ': ' + s.qua_han + ' mục quá hạn</a>'));
     (h.cua || []).forEach(c => canh.push((c.muc === 'nang' ? '⚠' : '•') + ' 🔑 <a href="#/chia-khoa">Phòng ' + esc(c.phong) + '</a>: ' + esc(c.nd)));
-    (h.cua || []).forEach(c => canh.push((c.muc === 'nang' ? '⚠' : '•') + ' 🔑 <a href="#/chia-khoa">Phòng ' + esc(c.phong) + '</a>: ' + esc(c.nd)));
     if (h.hs_cho_nop || h.hs_da_nhan) canh.push('• Hồ sơ đề tài: <a href="#/de-tai">' + h.hs_cho_nop + ' chờ nộp bản ký, ' + h.hs_da_nhan + ' đã nhận đơn – chờ duyệt</a>');
     x += '<div class="card"><h2>Cần chú ý (' + canh.length + ')</h2>' + (canh.length ? canh.map(c => '<div class="chu-y ' + (/^⚠/.test(c) ? 'nang' : /^⚗/.test(c) ? 'kho' : '') + '">' + c.replace(/^(⚠|•|⚗)\s*/, '') + '</div>').join('') : '<div class="note">Không có việc quá hạn.</div>') + '</div>';
     if (h.qr1_chua_tra.length) x += '<div class="card" style="border-color:#E7B4B0"><h2 style="color:var(--bad)">QR1 – mượn trong ngày, đã qua ngày chưa báo trả (' + h.qr1_chua_tra.length + ')</h2><div class="tbl-wrap"><table><thead><tr><th>Đơn</th><th>Người mượn</th><th>Phòng / thiết bị</th><th>Ngày mượn</th><th>Đã đòi</th><th></th></tr></thead><tbody>' +
