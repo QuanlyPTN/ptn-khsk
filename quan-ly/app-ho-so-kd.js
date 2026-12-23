@@ -44,6 +44,10 @@
           .sort((a, b) => String(a.tu_ngay || a.tg).localeCompare(String(b.tu_ngay || b.tg)));
         return { tieuDe: 'NHẬT KÝ SỬ DỤNG PHÒNG THÍ NGHIỆM, THIẾT BỊ', cot: ['Mã đơn', 'Loại đơn', 'Người sử dụng', 'Đối tượng', 'Lớp / bộ môn', 'Phòng', 'Thiết bị', 'Từ', 'Đến', 'Mục đích', 'Trạng thái'],
           dong: ds.map(d => [d.id, d.ten_qr, d.ho_ten, d.doi_tuong, d.lop || d.bo_mon, d.phong, (d.ten_tb || []).join('; '), ngay(d.tu_ngay), ngay(d.den_ngay), (d.nd && (d.nd.muc_dich_txt || d.nd.muc_dich || d.nd.noi_dung)) || '', d.trang_thai]) }; }],
+    ['chia-khoa', 'Phòng thí nghiệm, phòng thực hành', 'Sổ theo dõi chìa khóa – cửa phòng', 'Giao – nhận chìa, mở / khóa cửa, cửa đã mở sẵn (GV, Bảo vệ), ghi chú sinh viên đến trễ / không đến – trong khoảng thời gian chọn',
+      async (k) => { const s = await api('cua_so', { tu: k.tu, den: k.den });
+        return { tieuDe: 'SỔ THEO DÕI CHÌA KHÓA – CỬA PHÒNG THÍ NGHIỆM', cot: ['Ngày', 'Giờ', 'Phòng', 'Nội dung', 'Người mượn / liên quan', 'Mã đơn', 'Người ghi'],
+          dong: s.dong.map(x => [ngay(x.ngay), x.gio, x.phong, x.viec, x.nguoi, x.don, x.ghi]), ghiChu: 'Dữ liệu từ menu Chìa khóa – cửa phòng (ghi từ 21/12/2026).' }; }],
     ['de-tai', 'Phòng thí nghiệm, phòng thực hành', 'Hồ sơ đề tài KLTN – NCKH sử dụng PTN (QR7)', 'Tên đề tài, GVHD, nhóm SV, phòng, thiết bị, thời gian, trạng thái',
       async (k) => { const ds = (await api('hs_ds')).filter(h => trong(h.tu_ngay || h.tg, k.tu, k.den) || trong(h.den_ngay, k.tu, k.den));
         return { tieuDe: 'DANH SÁCH ĐỀ TÀI KLTN – NCKH SỬ DỤNG PHÒNG THÍ NGHIỆM', cot: ['Mã hồ sơ', 'Loại', 'Tên đề tài', 'GVHD', 'Sinh viên', 'Phòng', 'Thiết bị', 'Từ ngày', 'Đến ngày', 'Trạng thái'],

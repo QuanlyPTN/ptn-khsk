@@ -1292,6 +1292,13 @@
     const chiTiet = (d) => /^GV-/.test(d.qr) ? GV().tomTat(d) : [d.phong && 'Phòng ' + d.phong, d.tu && 'Tủ ' + d.tu, d.ten_tb.length && d.ten_tb.join(', '), d.lop_hp && 'LHP ' + d.lop_hp, d.hs && 'Đề tài ' + d.hs,
       (d.nd.dong || []).length && d.nd.dong.map(x => x.ten + ' ' + x.sl + (x.dvt ? ' ' + x.dvt : '')).join('; '), d.tu_ngay && 'Từ ' + ngayVN(d.tu_ngay), d.den_ngay && (d.qr === 'QR5' ? 'đến ' : 'hạn ') + ngayVN(d.den_ngay)].filter(Boolean).join(' · ');
     let h = '<h2>Đơn của tôi</h2><p class="note">Các đơn gửi từ điện thoại này (mã máy ' + esc(may().ma) + ').</p>' + canhBaoHan(r);
+    // GV: phòng PTN ghi nhận Thầy/Cô đã mở cửa (mượn chìa ở Bảo vệ / tại PTN không quét mã) – xác nhận, báo đã khóa cửa
+    const cuaGV = r.cua_gv || [];
+    if (cuaGV.length) h += '<div class="card" style="border-color:#B9D4F2"><h3 style="margin:0 0 6px">🚪 Phòng PTN ghi nhận Thầy/Cô đã mở cửa</h3>' + cuaGV.map(c => '<div style="padding:6px 0;border-top:1px solid #eee"><b>Phòng ' + esc(c.phong) + '</b> – ' + ngayVN(c.ngay) + ', mở lúc ' + esc(c.gio) + (c.den ? ' (dự kiến đến ' + esc(c.den) + ')' : '') +
+      '<div class="note">' + esc(c.ai) + ' · ' + esc(c.chia_txt) + ' · ' + esc(c.khoa_txt) + (c.nd ? ' · ' + esc(c.nd) : '') + '</div>' +
+      (c.xn === 'Không phải tôi' ? '<div class="err">Thầy/Cô đã báo không phải mình mở – PTN sẽ ghi lại.</div>' : c.cua === 'khoa' ? '<div class="note">🔒 Cửa đã khóa.</div>' : '') +
+      '<div class="dong-don" style="gap:6px;justify-content:flex-start">' + (!c.xn ? '<button type="button" class="btn g" data-cua-xn="da_biet" data-p="' + esc(c.phong) + '" data-n="' + esc(c.ngay) + '">✓ Đã biết</button><button type="button" class="btn o" data-cua-xn="khong_phai" data-p="' + esc(c.phong) + '" data-n="' + esc(c.ngay) + '">Không phải tôi</button>' : c.xn === 'Đã biết' ? '<span class="note">✓ Đã xác nhận</span>' : '') +
+      (c.khoa === 'gv' && c.cua === 'mo' && c.xn !== 'Không phải tôi' ? '<button type="button" class="btn" data-cua-xn="da_khoa" data-p="' + esc(c.phong) + '" data-n="' + esc(c.ngay) + '">🔒 Đã khóa cửa' + (c.chia === 'gv' ? ', trả chìa về PTN ' + esc(c.noi_chia) : '') + '</button>' : '') + '</div></div>').join('') + '</div>';
     // tủ PTN giao kèm biên bản bàn giao (lớp thực hành / đề tài) – cất hóa chất, dụng cụ; trả tủ khi xong
     const tuG = r.tu_giao || [];
     if (tuG.length) h += '<div class="card"><h3 style="margin:0 0 6px">🗄 Tủ PTN giao cho bạn</h3>' + tuG.map(t => '<div class="dong-don"><span><b>' + esc(t.phong) + ' – tủ ' + esc(t.so) + '</b> · ' + esc(t.cong_dung || '') +
@@ -1316,6 +1323,7 @@
         '<div class="dong-don" style="gap:6px;justify-content:flex-start">' + (d.trang_thai === 'Đang dùng' && !d.nd.su_co ? '<button class="btn g" data-kt="' + esc(d.id) + '">Kết thúc sớm / báo sự cố</button>' : '') +
         (d.trang_thai === 'Đã duyệt' || d.trang_thai === 'Chờ duyệt' ? '<button class="btn o" data-huy-tc="' + esc(d.id) + '">Hủy đăng ký</button>' : '') + '</div>' : '') +
       khoiVaiCua(d.cua, d.noi_chia) +
+      (d.nd.gc ? '<div class="note">📝 PTN ghi chú: ' + esc((d.nd.gc.nhanh || []).concat(d.nd.gc.nd ? [d.nd.gc.nd] : []).join('; ')) + '</div>' : '') +
       (window.PTN_DON_QR && window.PTN_DON_QR.coMau(d.qr) && d.trang_thai !== 'Từ chối' ? '<div class="dong-don"><span>📄 ' + esc(window.PTN_DON_QR.tenDon(d)) + '</span><span><button type="button" class="nho" data-in-don="' + esc(d.id) + '">Xem – in</button><button type="button" class="nho o" data-word-don="' + esc(d.id) + '">Word</button></span></div>' : '') + '</div>';
     // thí nghiệm ngoài giờ: dòng xác nhận của từng GV; GV có tên xác nhận → mục "Xác nhận ngoài giờ"
     const dongXN = (d) => '<div class="note">' + (d.nd.xn || []).map(x => (x.vai === 'th' ? 'GV dạy thực hành' : 'GV quản lý phòng ' + esc(x.phong)) + (x.ten ? ' (' + esc(x.ten) + ')' : '') + ': ' +
@@ -1386,6 +1394,9 @@
     document.querySelectorAll('[data-huy-tc]').forEach(b => { b.onclick = async () => { if (!confirm('Hủy đăng ký đơn ' + b.dataset.huyTc + '?')) return; b.disabled = true;
       try { await api('ck_ket_thuc', { id: b.dataset.huyTc, khoa: may().khoa, huy: 1 }); toast('Đã hủy đăng ký'); trangDonCuaToi(); } catch (err) { b.disabled = false; toast(err.message, true); } }; });
     document.querySelectorAll('[data-in-xn]').forEach(b => { b.onclick = () => inDon(dsXN.find(x => x.id === b.dataset.inXn), false); });
+    document.querySelectorAll('[data-cua-xn]').forEach(b => { b.onclick = async () => { const xn = b.dataset.cuaXn;
+      if (xn === 'khong_phai' && !confirm('Báo PTN: Thầy/Cô KHÔNG mở cửa phòng ' + b.dataset.p + '?')) return;
+      b.disabled = true; try { await api('ck_cua_xn', { khoa: may().khoa, phong: b.dataset.p, ngay: b.dataset.n, xn }); toast(xn === 'da_biet' ? 'Đã xác nhận' : xn === 'da_khoa' ? 'Đã báo PTN: cửa đã khóa' : 'Đã báo PTN'); trangDonCuaToi(); } catch (e) { toast(e.message, true); b.disabled = false; } }; });
     document.querySelectorAll('[data-xn-ok],[data-xn-no]').forEach(b => { b.onclick = async () => { const id = b.dataset.xnOk || b.dataset.xnNo, dy = !!b.dataset.xnOk, yk = (document.querySelector('[data-xn-yk="' + id + '"]') || {}).value || '';
       if (!dy && !yk.trim()) return toast('Ghi ý kiến (lý do không đồng ý)', true);
       if (!confirm((dy ? 'Đồng ý' : 'Không đồng ý') + ' cho nhóm sinh viên làm thí nghiệm ngoài giờ (đơn ' + id + ')?')) return;
@@ -1402,6 +1413,9 @@
   // QR1: việc của nhóm với chìa khóa – cửa phòng (máy chủ: ganVaiCua_) – GV, SV không giữ chìa
   function vaiCuaTxt(c, n) {
     const p = '<b>' + esc(c.phong) + '</b>';
+    if (c.mo_san) { const m = c.mo_san, cuoi = /cuoi/.test(c.vai); // PTN ghi nhận phòng đã được mở sẵn (GV dạy TH / Bảo vệ mở)
+      return '🚪 ' + p + ': phòng đã được mở sẵn (' + esc(m.ten) + ', lúc ' + esc(m.gio) + ') – <b>không cần mượn chìa mở cửa</b>, đến nơi báo PTN.' +
+        (cuoi ? (m.khoa === 'sv' ? ' Nhóm bạn <b>về sau cùng</b> (đến ' + esc(c.kt) + '): trước khi về mượn chìa tại PTN ' + esc(n) + ', <b>khóa cửa rồi trả chìa</b>.' : ' Khóa cửa: ' + esc(m.khoa_txt) + '.') : ''); }
     return { dau: '🔑 ' + p + ': nhóm bạn <b>mở cửa</b> – đến PTN ' + esc(n) + ' mượn chìa, mở cửa rồi <b>trả chìa ngay</b> cho PTN.',
       cuoi: '🔒 ' + p + ': nhóm bạn <b>về sau cùng</b> (đến ' + esc(c.kt) + ') – trước khi về mượn chìa tại PTN ' + esc(n) + ', <b>khóa cửa rồi trả chìa</b>.',
       dau_cuoi: '🔑🔒 ' + p + ': đến PTN ' + esc(n) + ' mượn chìa <b>mở cửa rồi trả ngay</b>; trước khi về mượn chìa <b>khóa cửa rồi trả</b>.',
