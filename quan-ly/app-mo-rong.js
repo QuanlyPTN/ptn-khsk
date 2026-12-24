@@ -568,7 +568,12 @@
     if ($('b-gan-gv')) $('b-gan-gv').onclick = (e) => chay(e.target, () => hopGanGV(x));
     if ($('b-xoa-hs')) $('b-xoa-hs').onclick = async (e) => {
       if (!confirm('Xóa hồ sơ ' + x.id + ' – ' + x.ten + '?\nXóa cả biên bản dụng cụ của hồ sơ (nếu chưa giao đồ); thu hồi được ở Lịch sử tải file.')) return;
-      await chay(e.target, () => api('hs_xoa', { id: x.id })); toast('Đã xóa hồ sơ ' + x.id); location.hash = '#/de-tai'; };
+      try { await chay(e.target, () => api('hs_xoa', { id: x.id })); }
+      catch (err) { // hồ sơ đã có bàn giao dụng cụ: admin xóa hẳn (hồ sơ thử) sau khi gõ XOA
+        if (!/đã có bàn giao/.test(err.message) || !laAdmin()) return;
+        if (prompt('Hồ sơ ' + x.id + ' đã có bàn giao / trả dụng cụ trên biên bản.\nXóa HẲN hồ sơ cùng biên bản và số liệu bàn giao (dùng cho hồ sơ thử, thu hồi được ở Lịch sử tải file)?\nGõ XOA để xác nhận:') !== 'XOA') return;
+        await chay(e.target, () => api('hs_xoa', { id: x.id, ca_ban_giao: 1 })); }
+      toast('Đã xóa hồ sơ ' + x.id); location.hash = '#/de-tai'; };
     $('tep-hs').onchange = (e) => { // đính kèm: chưa ghi nhận bản ký thì đánh dấu sẵn "đây là bản ký"
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       const hoi = !x.ban_ky && tt !== 'Từ chối';
