@@ -47,7 +47,7 @@
     if ($('b-sua')) $('b-sua').onclick = () => soan(x);
   }
 
-  // soạn / sửa. truoc: thông báo cũ (sửa) hoặc { nguoi: [ma_so…], tieu_de } (lối tắt "Nhắn người này")
+  // soạn / sửa. truoc: thông báo cũ (sửa) hoặc { nguoi: [ma_so…], tieu_de } (lối tắt "Nhắn người này") hoặc { nhan: {loai: 'ho_so', ds}, xong } (trang hồ sơ đề tài QR7)
   async function soan(truoc) {
     truoc = truoc || {};
     const sua = !!truoc.id, nh = truoc.nhan || (truoc.nguoi ? { loai: 'nguoi', ds: truoc.nguoi } : { loai: 'tat_ca', ds: [] });
@@ -92,7 +92,7 @@
         tu_ngay: f.tu_ngay.value, den_ngay: f.den_ngay.value, lien_ket: f.lien_ket.value.trim() }; // gửi email: tạm chưa dùng (máy chủ vẫn hỗ trợ gui_email)
       const r = await chay(e.submitter, () => api('thbao_luu', { tb }));
       toast((sua ? 'Đã lưu thông báo' : 'Đã gửi thông báo') + (r.email_gui ? ' · ' + r.email_gui.so + ' email' + (r.email_gui.khong_email ? ' (' + r.email_gui.khong_email + ' người không có email)' : '') : ''));
-      dongHop(); if (/^#\/thong-bao/.test(location.hash)) dieuHuong();
+      dongHop(); if (truoc.xong) truoc.xong(r); else if (/^#\/thong-bao/.test(location.hash)) dieuHuong();
     };
   }
 
