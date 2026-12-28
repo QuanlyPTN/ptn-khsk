@@ -78,8 +78,9 @@
           P(['Ngày cần: ', d.den_ngay ? R(ngay(d.den_ngay), { b: 1 }) : '……/……/20……']),
           bang([700, 3400, 900, 900, 1100, 1100, 971], ['STT', 'Tên hóa chất – vật tư', 'Mã VT', 'ĐVT', 'SL đề nghị', 'SL thực cấp', 'Ghi chú'],
             (d.nd.dong || []).map((x, i) => [i + 1, x.ten + (x.dong ? '' : ' (*)'), x.ma_vt || '', x.dvt || '', soVN(x.sl_dk != null ? x.sl_dk : x.sl), cap ? soVN(x.sl) : '', x.ghi_chu || '']), 3),
-          P([R('Ghi chú: ', { i: 1 }), '(*) ngoài danh mục biên bản. Số lượng thực cấp được cộng vào cột "Bổ sung" của biên bản bàn giao hóa chất' + (d.bb ? ' số ' + d.bb : '') + '.' + (d.nd.dang_ky_thay ? ' ' + d.nd.dang_ky_thay + '.' : '')], { al: 'both' })]),
-          cuoi(d, [['NGƯỜI ĐỀ NGHỊ', d.ho_ten], ['GIẢNG VIÊN PHỤ TRÁCH', gv(d) ? d.ho_ten : d.nd.gvhd], 'CÁN BỘ PTN CẤP'])); },
+          P([R('Ghi chú: ', { i: 1 }), (d.nd.khong_bb ? 'Môn ngoài thời khóa biểu: số lượng thực cấp lưu theo phiếu này, không cộng vào biên bản bàn giao hóa chất của lớp.' : '(*) ngoài danh mục biên bản. Số lượng thực cấp được cộng vào cột "Bổ sung" của biên bản bàn giao hóa chất' + (d.bb ? ' số ' + d.bb : '') + '.') + (d.nd.dang_ky_thay ? ' ' + d.nd.dang_ky_thay + '.' : '')], { al: 'both' })]),
+          // QR3 do giảng viên quét: người đề nghị chính là GV phụ trách → 2 chỗ ký; chỗ ký rộng thêm 2 dòng (28/12/2026)
+          cuoi(d, gv(d) ? [['GIẢNG VIÊN ĐỀ NGHỊ', d.ho_ten], 'CÁN BỘ PTN CẤP'] : [['NGƯỜI ĐỀ NGHỊ', d.ho_ten], ['GIẢNG VIÊN PHỤ TRÁCH', d.nd.gvhd], 'CÁN BỘ PTN CẤP'], 5)); },
 
     QR4: (d) => dau('QR4', 'PHIẾU MƯỢN CHÌA KHÓA PHÒNG THỰC HÀNH', '(GIẢNG VIÊN MƯỢN TẠI PHÒNG BẢO VỆ)').concat(
       kinhGui(['- Bộ phận Bảo vệ;', '- Bộ phận quản lý Phòng thí nghiệm Khoa Khoa học Sức khỏe.']),
