@@ -31,6 +31,7 @@
     QR7: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', QR8: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6M9 15h6"/>',
     nhom_hd: '<circle cx="9" cy="7" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
     phong_toi: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/><path d="M9 20h6"/>',
+    lich_phong: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/>',
     noi_quy: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/>',
     mau: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
     'GV-BH': '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
@@ -241,6 +242,7 @@
       '<a class="tile" href="#/DT">' + bieu('DT') + '<span class="qv">DT</span>Dự trù hóa chất môn học<span class="note" style="font-size:12px">Nhập bằng mã PTN cấp</span></a>' : '') +
       '</div><div class="tieu-de-nhom">Tiện ích</div><div class="grid"><a class="tile t2" href="#/don-cua-toi">' + bieu('cua_toi') + '<span><b>Đơn của tôi</b><br><span class="note" id="dem-don">Trạng thái các đơn đã gửi</span></span></a>' +
       '<a class="tile t2" href="#/bieu-mau">' + bieu('mau') + '<span><b>Biểu mẫu PTN</b><br><span class="note">Mẫu đơn, phiếu trống</span></span></a>' +
+      '<a class="tile t2" href="#/lich-phong">' + bieu('lich_phong') + '<span><b>Lịch phòng thực hành</b><br><span class="note">Phòng nào đang học, còn trống</span></span></a>' +
       '<a class="tile t2" href="#/noi-quy">' + bieu('noi_quy') + '<span><b>Nội quy – quy định</b><br><span class="note">' + (S.nqCho ? '<b style="color:var(--bad,#B42318)">' + S.nqCho + ' tài liệu cần xác nhận</b>' : 'Quy định PTN, an toàn – PCCC') + '</span></span></a>' +
       (ngGui().doi_tuong === 'Giảng viên' ? '<a class="tile t2" href="#/phong-toi">' + bieu('phong_toi') + '<span><b>Thiết bị phòng tôi quản lý</b><br><span class="note">Danh sách, file in / Excel, kiểm kê</span></span></a>' +
         '<a class="tile t2" href="#/nhom-hd">' + bieu('nhom_hd') + '<span><b>Nhóm đồ án của tôi</b><br><span class="note">Nhóm KLTN, đồ án, NCKH Thầy/Cô hướng dẫn</span></span></a>' : '') +
@@ -1501,6 +1503,85 @@
       BIEU_MAU.map(g => '<div class="card"><b>' + esc(g[0]) + '</b>' + g[1].map(f => '<div class="dong-don"><span>📄 ' + esc(f[1]) + '</span><a class="nho" href="bieu-mau/' + f[0] + '" download>Tải</a></div>').join('') + '</div>').join(''));
   }
 
+  // ---------------- Lịch phòng thực hành (29/12/2026): SV, GV xem phòng nào có lịch – TKB thực hành + buổi đã đăng ký QR1; ai cũng xem, không cần đăng ký ----------------
+  const LP_THU = { 2: 'Thứ 2', 3: 'Thứ 3', 4: 'Thứ 4', 5: 'Thứ 5', 6: 'Thứ 6', 7: 'Thứ 7', 8: 'Chủ nhật' };
+  const lpNgay = (s) => { const a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); };
+  const lpIso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const lpCong = (s, n) => { const d = lpNgay(s); d.setDate(d.getDate() + n); return lpIso(d); };
+  const lpThu = (s) => { const g = lpNgay(s).getDay(); return g === 0 ? 8 : g + 1; };
+  // "D09.01" ≡ "D9.01"; "F6.03(Sinh học), F1.08" → ["F6.03", "F1.08"]
+  const lpChuan = (x) => String(x || '').replace(/\(.*?\)/g, '').trim().toUpperCase().replace(/^([A-Z]+)0+(\d)/, '$1$2');
+  const lpDsPhong = (s) => String(s || '').replace(/\(.*?\)/g, '').split(/[,;]/).map(lpChuan).filter(Boolean);
+  const lpBayGio = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  // các buổi của một ngày: [{phong, bd, kt, loai: 'th' | 'dk', ...}]
+  function lpBuoi(r, n) {
+    const th = lpThu(n), out = [], g = r.gio_tiet || {};
+    r.lop.forEach(l => {
+      const t = /^cn$/i.test(String(l.thu || '').trim()) ? 8 : parseInt(l.thu, 10) || 0;
+      if (t !== th || (l.bat_dau && l.bat_dau > n) || (l.ket_thuc && l.ket_thuc < n)) return;
+      const m = /(\d+)\D+(\d+)/.exec(String(l.tiet || '')) || /(\d+)/.exec(String(l.tiet || '')), a = m ? +m[1] : 0, b = m ? +(m[2] || m[1]) : 0;
+      const bd = a ? String(g[a] || '').split('-')[0] : '', kt = b ? String(g[b] || '').split('-')[1] || '' : '';
+      lpDsPhong(l.phong).forEach(p => out.push({ phong: p, bd, kt, loai: 'th', tiet: a ? 'Tiết ' + a + (b !== a ? '–' + b : '') : '',
+        ten: l.ten_mon, ct: [l.lop, l.nhom && 'nhóm ' + l.nhom, l.si_so && l.si_so + ' SV'].filter(Boolean).join(' · '), gv: l.gv }));
+    });
+    r.don.forEach(d => {
+      const a = String(d.tu || ''), b = String(d.den || a); if (a.slice(0, 10) > n || b.slice(0, 10) < n) return;
+      const bd = a.slice(0, 10) === n ? a.slice(11, 16) : '00:00', kt = b.slice(0, 10) === n ? b.slice(11, 16) : '23:59';
+      lpDsPhong(d.phong).forEach(p => out.push({ phong: p, bd, kt, loai: 'dk', ten: d.muc, cho: d.cho }));
+    });
+    return out.sort((x, y) => (x.bd || '99').localeCompare(y.bd || '99'));
+  }
+  const lpDang = (x, n) => n === homNay() && x.bd && x.kt && x.bd <= lpBayGio() && lpBayGio() < x.kt;
+  const lpDong = (x, n) => '<div class="lp-b' + (x.loai === 'dk' ? ' dk' : '') + (lpDang(x, n) ? ' dang' : '') + '"><div class="lp-gio">' + esc(x.bd && x.kt ? x.bd + '–' + x.kt : '—') + (x.tiet ? '<span>' + esc(x.tiet) + '</span>' : '') + '</div><div class="lp-nd">' +
+    (x.loai === 'th' ? '<b>' + esc(x.ten) + '</b>' + (x.ct ? '<div class="note">' + esc(x.ct) + '</div>' : '') + (x.gv ? '<div class="note">GV: ' + esc(x.gv) + '</div>' : '')
+      : '<b>' + esc(x.ten) + '</b><div class="note">Đã có người đăng ký QR1' + (x.cho ? ' (chờ PTN duyệt)' : '') + '</div>') +
+    (lpDang(x, n) ? '<span class="tag lp-tag-ok">đang diễn ra</span>' : '') + '</div></div>';
+  async function trangLichPhong() {
+    $('hb').classList.remove('hide'); nutLui(true);
+    const q = new URLSearchParams(location.hash.split('?')[1] || ''), ngay = /^\d{4}-\d{2}-\d{2}$/.test(q.get('ngay') || '') ? q.get('ngay') : homNay();
+    const che = q.get('xem') === 'tuan' ? 'tuan' : 'ngay', locP = q.get('phong') || 'ptn';
+    const tu = che === 'tuan' ? lpCong(ngay, 2 - lpThu(ngay)) : ngay, den = che === 'tuan' ? lpCong(tu, 6) : ngay;
+    M('<p class="note">Đang tải lịch phòng…</p>');
+    const r = await api('ck_lich_phong', { tu, den }), ptn = r.phong.map(x => lpChuan(x.ma)), tenP = {}; r.phong.forEach(x => { tenP[lpChuan(x.ma)] = x.ten; });
+    const ngayDs = Array.from({ length: che === 'tuan' ? 7 : 1 }, (_, i) => lpCong(tu, i)), buoi = {}; ngayDs.forEach(n => { buoi[n] = lpBuoi(r, n); });
+    const coLich = [...new Set([].concat(...ngayDs.map(n => buoi[n].map(x => x.phong))))];
+    const tatPhong = [...new Set(ptn.concat(coLich.sort()))];
+    const di = (o) => { const x = Object.assign({ ngay, xem: che, phong: locP }, o); location.hash = '#/lich-phong?ngay=' + x.ngay + '&xem=' + x.xem + '&phong=' + encodeURIComponent(x.phong); };
+    const phongXem = locP === 'ptn' ? ptn : locP === 'tat' ? coLich.slice().sort() : [locP];
+    const h = '<style>.lp-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.lp-tools .ca{grid-column:1/-1}.lp-nut{display:flex;gap:6px;grid-column:1/-1}.lp-nut button{flex:1;padding:9px 6px;border:1px solid #C9D3EA;border-radius:11px;background:#fff;color:var(--b);font:600 14px/1.2 inherit;cursor:pointer}' +
+      '.lp-b{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--l)}.lp-b:first-of-type{border-top:0}.lp-gio{flex:none;width:96px;font-weight:700;font-size:14px}.lp-gio span{display:block;font-weight:500;font-size:12.5px;color:var(--m)}.lp-nd{flex:1;min-width:0;font-size:15px}' +
+      '.lp-b.dk .lp-nd b{color:#8A5A00}.lp-b.dang{background:#EEF8F1;border-radius:10px;padding:9px 8px}.lp-tag-ok{background:#E3F4E8;color:#17713A;border:1px solid #B9E2C6;margin-top:4px}.lp-tag-gray{background:#F0F1F4;color:#5B6270;border:1px solid #DDE0E6}' +
+      '.lp-p{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}.lp-ngay{font-weight:700;font-size:14px;margin:10px 0 2px;color:var(--b)}</style>' +
+      '<h2>Lịch phòng thực hành</h2><div class="lp-tools"><input type="date" id="lp-ngay" class="ca" value="' + ngay + '">' +
+      '<div class="lp-nut"><button type="button" data-lui="-1">‹ ' + (che === 'tuan' ? 'Tuần trước' : 'Hôm trước') + '</button><button type="button" data-lui="0">Hôm nay</button><button type="button" data-lui="1">' + (che === 'tuan' ? 'Tuần sau' : 'Hôm sau') + ' ›</button></div>' +
+      '<select id="lp-xem"><option value="ngay"' + (che === 'ngay' ? ' selected' : '') + '>Theo ngày</option><option value="tuan"' + (che === 'tuan' ? ' selected' : '') + '>Theo tuần</option></select>' +
+      '<select id="lp-phong"><option value="ptn">Phòng thí nghiệm – thực hành</option><option value="tat"' + (locP === 'tat' ? ' selected' : '') + '>Mọi phòng có lịch</option>' +
+      tatPhong.map(p => '<option value="' + esc(p) + '"' + (locP === p ? ' selected' : '') + '>Phòng ' + esc(p) + '</option>').join('') + '</select>' +
+      '<input type="search" id="lp-q" class="ca" placeholder="Tìm môn, giảng viên, lớp…"></div><div id="lp-kq"></div>' +
+      '<p class="note">Lịch thực hành theo thời khóa biểu PTN đã cập nhật; "Đã có người đăng ký QR1" là buổi sinh viên, giảng viên đã đăng ký sử dụng phòng. Phòng có lịch vẫn có thể còn chỗ – liên hệ PTN khi cần dùng chung.</p>';
+    M(h);
+    const ve = () => {
+      const tk = boDau(($('lp-q') || {}).value || ''), hop = (x) => !tk || boDau([x.ten, x.ct, x.gv, x.phong].join(' ')).indexOf(tk) >= 0;
+      const ds = phongXem.map(p => {
+        const theoNgay = ngayDs.map(n => ({ n, b: buoi[n].filter(x => x.phong === p && hop(x)) }));
+        if (tk && !theoNgay.some(x => x.b.length)) return '';
+        const hn = che === 'ngay' && ngay === homNay(), dang = hn && theoNgay[0].b.some(x => lpDang(x, ngay));
+        const trangThai = hn ? (dang ? '<span class="tag lp-tag-ok">Đang sử dụng</span>' : '<span class="tag lp-tag-gray">Đang trống</span>') : '';
+        const than = che === 'ngay' ? (theoNgay[0].b.length ? theoNgay[0].b.map(x => lpDong(x, ngay)).join('') : '<p class="note">Không có lịch trong ngày.</p>')
+          : (theoNgay.some(x => x.b.length) ? theoNgay.filter(x => x.b.length).map(x => '<div class="lp-ngay">' + LP_THU[lpThu(x.n)] + ', ' + ngayVN(x.n).slice(0, 5) + '</div>' + x.b.map(y => lpDong(y, x.n)).join('')).join('') : '<p class="note">Không có lịch trong tuần.</p>');
+        return '<div class="card"><div class="lp-p"><div><b>Phòng ' + esc(p) + '</b>' + (tenP[p] ? '<div class="note">' + esc(tenP[p]) + '</div>' : '') + '</div>' + trangThai + '</div>' + than + '</div>';
+      }).join('');
+      $('lp-kq').innerHTML = '<p class="note"><b>' + (che === 'ngay' ? LP_THU[lpThu(ngay)] + ', ' + ngayVN(ngay) : 'Tuần ' + ngayVN(tu) + ' – ' + ngayVN(den)) + '</b>' + (che === 'ngay' && ngay === homNay() ? ' · bây giờ ' + lpBayGio() : '') + '</p>' +
+        (ds || '<div class="card note">Không có lịch phù hợp.</div>');
+    };
+    $('lp-ngay').onchange = (e) => { if (e.target.value) di({ ngay: e.target.value }); };
+    $('lp-xem').onchange = (e) => di({ xem: e.target.value });
+    $('lp-phong').onchange = (e) => di({ phong: e.target.value });
+    $('lp-q').oninput = ve;
+    document.querySelectorAll('[data-lui]').forEach(bt => { bt.onclick = () => { const k = +bt.dataset.lui; di({ ngay: k ? lpCong(ngay, k * (che === 'tuan' ? 7 : 1)) : homNay() }); }; });
+    ve();
+  }
+
   // ---------------- Dự trù hóa chất môn học (GV mở bằng mã PTN cấp cho đúng môn – học kỳ; gửi đề nghị, PTN duyệt) ----------------
   async function trangDTM(ma) {
     $('hb').classList.remove('hide'); nutLui(true);
@@ -1575,6 +1656,7 @@
     if (qrCu && !location.hash) { history.replaceState(null, '', boQr + '#/' + qrCu.toUpperCase()); }
     const p = (location.hash.replace(/^#\/?/, '') || '').split('/');
     // thông tin cá nhân: máy chủ là gốc (gắn với máy này); chưa đăng ký → nhập / xác nhận một lần
+    if (p[0].split('?')[0] === 'lich-phong') { try { return await trangLichPhong(); } catch (e) { return M('<div class="warn">' + esc(e.message) + '</div><a class="btn o" href="#/">Về trang chủ</a>'); } } // ai cũng xem, không cần đăng ký
     let nd = S.nd; try { nd = await dongBoNguoi(); } catch (e) { /* mất mạng: dùng thông tin đã lưu trên máy */ nd = hoSo() && hoSo().ma_so ? true : null; }
     if (!nd) return trangHoSo(true);
     setTimeout(noiQuanTrong, 500); // tin quan trọng chưa đọc: khung nổi sau khi trang hiện
