@@ -417,13 +417,13 @@
     if ((qr === 'QR2' || qr === 'QR4') && !gv) h += '<div class="warn">' + qr + ' dành cho giảng viên. Nếu bạn là giảng viên, sửa "Đối tượng" trong thông tin cá nhân.</div>';
     const ds = await hoSoCuaToi().catch(() => []);
     const dotNG = qr === 'QR1' && !gv && (hoSo() || {}).ma_so ? await api('ck_dot_ng', { ma_so: hoSo().ma_so }).catch(() => []) : []; // đợt ngoài giờ đã duyệt của nhóm
-    const chonHS = ds.length ? chonO('hs', 'Thuộc hồ sơ đề tài (nếu có)', ds.map(x => [x.id, x.id + ' – ' + x.ten])) : '';
+    const chonHS = ds.length ? chonO('hs', 'Thuộc hồ sơ đề tài (nếu có)', ds.map(x => [x.id, 'Đồ án / NCKH ' + x.id])) : '';
     let f = '';
     switch (qr) {
       case 'QR1':
         { // Mục đích sử dụng: đồ án / NCKH (hồ sơ QR7 có tên mình) → chỉ phòng, thiết bị đã đăng ký; nội dung khác → phòng quản lý (S.dm.phong_qr1); giảng viên chọn mọi phòng
           const pql = (S.dm.phong_qr1 || []).join(', ');
-          const muc = (gv ? [] : ds).map(x => ['hs:' + x.id, '<b>Đồ án / NCKH ' + esc(x.id) + '</b> – ' + esc(x.ten)])
+          const muc = (gv ? [] : ds).map(x => ['hs:' + x.id, '<b>Đồ án / NCKH ' + esc(x.id) + '</b>'])
             .concat(dotNG.map(x => ['ng:' + x.id, '<b>🌙 Ngoài giờ ' + esc(x.id) + '</b> – ' + esc(x.ten_mon) + ' <span class="note">(từ ' + esc(x.tu.split('-').reverse().join('/')) + ')</span>']), [['th', 'Học thực hành'], ['khac', 'Nội dung khác']]);
           f = chon('noi_dung', 'Nội dung đăng ký', ['Mượn phòng', 'Mượn thiết bị – dụng cụ', 'Mượn phòng + thiết bị – dụng cụ'], { v: 'Mượn phòng', req: 1 }) +
             (ngMode ? '<input type="radio" name="muc" value="ngoai_gio" checked hidden>' : chon('muc', 'Mục đích sử dụng', muc, { v: !gv && ds.length ? 'hs:' + ds[0].id : dotNG.length ? 'ng:' + dotNG[0].id : 'khac', req: 1,
@@ -476,7 +476,7 @@
           ['hs', '<b>Đồ án / KLTN / NCKH</b><br><span class="note">Theo hồ sơ đề tài (QR7) – ghi vào biên bản dụng cụ của đề tài</span>']], { v: ds.length && !gv ? 'hs' : 'lop', req: 1 }) +
           '<div id="o-lop">' + chonO('lop_hp', 'Lớp học phần thực hành', S.dm.lop.map(l => [l.ma_lhp, l.ten_mon + ' – ' + l.lop + (l.nhom ? ' nhóm ' + l.nhom : '') + (l.gv ? ' – ' + l.gv : '') + (l.bb_dc ? '' : ' (chưa có biên bản dụng cụ)')]).concat([[MON_TAY, '✎ Lớp khác – nhập tay (không có trong thời khóa biểu)']]), { req: 1 }) + '<div id="o-lop-tay" class="hide">' + nhap('lop_tu_nhap', 'Môn – lớp – giảng viên', { ph: 'VD: TH Vi sinh – DHDUOC18A nhóm 2 – ThS. Nguyễn Văn A', req: 1 }) +
             nhap('phong_tu_nhap', 'Phòng sử dụng', { ph: 'VD: D11.02' }) + '</div></div>' +
-          '<div id="o-hs" class="hide">' + (ds.length ? chonO('hs_chon', 'Hồ sơ đề tài của bạn', ds.map(x => [x.id, x.id + ' – ' + x.ten]), { v: ds[0].id }) : '') +
+          '<div id="o-hs" class="hide">' + (ds.length ? chonO('hs_chon', 'Hồ sơ đề tài của bạn', ds.map(x => [x.id, 'Đồ án / NCKH ' + x.id]), { v: ds[0].id }) : '') +
           nhap('hs_ma', ds.length ? 'Hoặc nhập mã hồ sơ khác' : 'Mã hồ sơ đề tài', { ph: 'VD: KL-2627-015', h: gv ? 'Giảng viên nhập mã hồ sơ của nhóm mình hướng dẫn (in trên đơn QR7).' : ds.length ? '' : 'Không thấy hồ sơ đã duyệt có MSSV của bạn – nhập mã hồ sơ in trên đơn QR7.', req: !ds.length }) +
           '<div id="hs-tb" class="note" style="margin-bottom:12px"></div></div><div id="o-dong"></div>' +
           nhap('den_ngay', 'Ngày trả', { type: 'date', v: homNay(1), req: 1 }) + nhap('muc_dich', 'Mục đích') ;
@@ -582,7 +582,7 @@
         dienGV(l && l.gv);
       } else if (x) {
         const tb = x.thiet_bi || [], ps = String(x.phong || '').split(/\s*,\s*/).filter(Boolean).concat(tb.map(id => (S.dm.thiet_bi.find(t => t.id === id) || {}).phong).filter(Boolean)).filter((v, i, a) => a.indexOf(v) === i);
-        box.innerHTML = '<div class="pre">Hồ sơ <b>' + esc(x.id) + '</b> – ' + esc(x.ten) + (x.gvhd ? '<br>GVHD: ' + esc(x.gvhd) : '') + '<br>Phòng đã đăng ký: <b>' + esc(ps.join(', ') || 'chưa có') + '</b> · thiết bị đã đăng ký: <b>' + tb.length + '</b></div>' +
+        box.innerHTML = '<div class="pre">Hồ sơ <b>' + esc(x.id) + '</b>' + (x.gvhd ? '<br>GVHD: ' + esc(x.gvhd) : '') + '<br>Phòng đã đăng ký: <b>' + esc(ps.join(', ') || 'chưa có') + '</b> · thiết bị đã đăng ký: <b>' + tb.length + '</b></div>' +
           (ps.length ? '' : '<div class="warn">Hồ sơ chưa đăng ký phòng riêng – chỉ chọn được phòng dùng chung; cần phòng khác liên hệ PTN bổ sung hồ sơ QR7.</div>') + oPhong(ps) +
           nhap('muc_dich', 'Nội dung công việc (không bắt buộc)', { v: nd, ph: 'VD: chạy mẫu đợt 2' });
         dienGV(x.gvhd);
@@ -614,7 +614,7 @@
         if (!ma) { $('hs-tb').innerHTML = ''; return veBang('Dụng cụ cần mượn thêm', 'Nhập mã hồ sơ đề tài ở trên (in trên đơn QR7) để hiện dụng cụ trong biên bản của đề tài; hoặc gõ dụng cụ cần mượn ở dưới.', []); }
         let x = ds.find(y => y.id === ma);
         if (!x) { $('hs-tb').innerHTML = '<div class="spin"></div>';
-          try { x = await api('ck_ho_so_ma', { ma, ma_so: p.ma_so, doi_tuong: p.doi_tuong }); $('hs-tb').innerHTML = '✓ ' + esc(x.id + ' – ' + x.ten); }
+          try { x = await api('ck_ho_so_ma', { ma, ma_so: p.ma_so, doi_tuong: p.doi_tuong }); $('hs-tb').innerHTML = '✓ Hồ sơ ' + esc(x.id); }
           catch (err) { $('hs-tb').innerHTML = '<div class="warn">' + esc(err.message) + '</div>'; delete form.dataset.hs; return veBang('Dụng cụ cần mượn thêm', 'Chưa dùng được mã hồ sơ này (xem thông báo ở trên).', []); } }
         else $('hs-tb').innerHTML = '';
         form.dataset.hs = x.id; dong = x.dung_cu; ten = x.dung_cu.length ? 'Dụng cụ trong biên bản đề tài ' + x.id : 'Hồ sơ ' + x.id + ' chưa có biên bản dụng cụ – gõ dụng cụ cần mượn';

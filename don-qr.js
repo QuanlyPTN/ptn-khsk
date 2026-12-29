@@ -56,7 +56,7 @@
       [P(['Tôi tên: ', GT(d.ho_ten, 22), '  Mã viên chức: ', GT(d.ma_so, 8)]), P(['Bộ môn: ', GT(d.bo_mon, 22), '  Điện thoại: ', GT(d.sdt, 8)]), P(['Email: ', GT(d.email, 34)]),
         P('Tôi làm đơn này kính đề nghị BLĐ Khoa và bộ phận quản lý PTN cho phép mượn các thiết bị dưới đây.', { al: 'both' }), P(R('Mục đích mượn:', { b: 1 })),
         P([(d.lop_hp || d.nd.dung_cho === 'lop' ? '☒' : '☐') + '  Phục vụ lớp thực hành – Học phần / mã LHP: ', GT(d.lop_hp ? (d.nd.ten_mon ? d.nd.ten_mon + ' / ' : '') + String(d.lop_hp).slice(0, 10) : d.nd.dung_cho === 'lop' ? d.nd.ten_mon || '' : '', 16)], { ind: { left: 360 } }),
-        P([(d.hs ? '☒' : '☐') + '  Phục vụ đồ án, KLTN, NCKH của SV – Đề tài / nhóm SV: ', GT(d.hs ? d.hs + (d.nd.ten_hs ? ' – ' + d.nd.ten_hs : '') : '', 10)], { ind: { left: 360 } }),
+        P([(d.hs ? '☒' : '☐') + '  Phục vụ đồ án, KLTN, NCKH của SV – Đề tài / nhóm SV: ', GT(d.hs || '', 10)], { ind: { left: 360 } }),
         P([(!d.lop_hp && !d.hs && d.nd.dung_cho !== 'lop' ? '☒' : '☐') + '  Khác: ', GT(!d.lop_hp && !d.hs && d.nd.dung_cho !== 'lop' ? d.nd.muc_dich : '', 30)], { ind: { left: 360 } })]
         .concat(d.nd.muc_dich && (d.lop_hp || d.hs) ? [P(['Nội dung sử dụng: ', R(d.nd.muc_dich, { b: 1 })], { ind: { left: 360 } })] : []),
       [P(['Thời gian mượn: từ ngày ', R(ngay(d.tu_ngay), { b: 1 }), ' đến ngày ', R(ngay(d.den_ngay), { b: 1 })]),
@@ -111,7 +111,7 @@
     QR8: (d) => { const hs = d.nd.nhanh === 'Đồ án – KLTN – NCKH', giao = /Đang mượn|Đã trả/.test(d.trang_thai);
       return dau('QR8', 'PHIẾU ĐỀ NGHỊ MƯỢN THÊM DỤNG CỤ', hs ? '(ĐỒ ÁN – KHÓA LUẬN – NGHIÊN CỨU KHOA HỌC)' : '(LỚP THỰC HÀNH)').concat(
         kinhGui(['Bộ phận quản lý Phòng thí nghiệm Khoa Khoa học Sức khỏe.']), nguoi(d),
-        [hs ? P(['Đề tài: ', GT((d.hs ? d.hs + ' – ' : '') + (d.nd.ten_hs || ''), 30)], { al: 'both' }) : (d.nd.lop_tu_nhap ? P(['Môn – lớp – giảng viên: ', GT(d.nd.ten_mon, 30)], { al: 'both' }) : P(['Lớp học phần: ', GT(d.lop_hp, 12), d.nd.ten_mon ? ' – ' + d.nd.ten_mon : ''])),
+        [hs ? P(['Mã hồ sơ đề tài: ', GT(d.hs || '', 30)], { al: 'both' }) : (d.nd.lop_tu_nhap ? P(['Môn – lớp – giảng viên: ', GT(d.nd.ten_mon, 30)], { al: 'both' }) : P(['Lớp học phần: ', GT(d.lop_hp, 12), d.nd.ten_mon ? ' – ' + d.nd.ten_mon : ''])),
           P(['Phòng: ', GT(d.phong, 6), '   Hạn trả: ', d.den_ngay ? R(ngay(d.den_ngay), { b: 1 }) : '……/……/20……']),
           P('Tôi làm đơn này kính đề nghị PTN cho mượn thêm các dụng cụ dưới đây (ngoài số lượng đã bàn giao theo biên bản):', { al: 'both' }),
           bang([700, 3600, 900, 1200, 1200, 1471], ['STT', 'Tên dụng cụ – quy cách', 'ĐVT', 'SL đề nghị', 'SL mượn thêm', 'Ghi chú'],
