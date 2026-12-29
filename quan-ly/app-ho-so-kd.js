@@ -39,11 +39,18 @@
         dong.sort((a, b) => String(a[0]).split('/').reverse().join('').localeCompare(String(b[0]).split('/').reverse().join('')));
         return { tieuDe: 'SỔ THEO DÕI KIỂM ĐỊNH, BẢO DƯỠNG, SỬA CHỮA THIẾT BỊ', cot: ['Ngày', 'Mã tài sản', 'Thiết bị', 'Phòng', 'Loại công việc', 'Nội dung', { ten: 'Chi phí (đồng)', so: 1 }, 'Người ghi', 'Tệp minh chứng đã lưu'],
           dong, ghiChu: 'Tệp minh chứng (giấy chứng nhận hiệu chuẩn, biên bản sửa chữa…) tải về ở trang chi tiết từng thiết bị (menu Tài sản).' }; }],
-    ['su-dung', 'Thiết bị: danh mục, kiểm định, sử dụng', 'Nhật ký sử dụng phòng, thiết bị (đơn mượn QR1, QR2)', 'Ai mượn phòng / thiết bị nào, khi nào, mục đích, trạng thái – trong khoảng thời gian chọn',
-      async (k) => { const ds = (await Promise.all(['QR1', 'QR2'].map(q => api('don_ds', { qr: q })))).flat().filter(d => trong(d.tu_ngay || d.tg, k.tu, k.den))
+    ['su-dung', 'Thiết bị: danh mục, kiểm định, sử dụng', 'Nhật ký sử dụng phòng, thiết bị (đơn mượn QR1, QR2, nhật ký QR5)', 'Ai mượn phòng / thiết bị nào, khi nào, mục đích, trạng thái – trong khoảng thời gian chọn',
+      async (k) => { const ds = (await Promise.all(['QR1', 'QR2', 'QR5'].map(q => api('don_ds', { qr: q })))).flat().filter(d => trong(d.tu_ngay || d.tg, k.tu, k.den))
           .sort((a, b) => String(a.tu_ngay || a.tg).localeCompare(String(b.tu_ngay || b.tg)));
         return { tieuDe: 'NHẬT KÝ SỬ DỤNG PHÒNG THÍ NGHIỆM, THIẾT BỊ', cot: ['Mã đơn', 'Loại đơn', 'Người sử dụng', 'Đối tượng', 'Lớp / bộ môn', 'Phòng', 'Thiết bị', 'Từ', 'Đến', 'Mục đích', 'Trạng thái'],
           dong: ds.map(d => [d.id, d.ten_qr, d.ho_ten, d.doi_tuong, d.lop || d.bo_mon, d.phong, (d.ten_tb || []).join('; '), ngay(d.tu_ngay), ngay(d.den_ngay), (d.nd && (d.nd.muc_dich_txt || d.nd.muc_dich || d.nd.noi_dung)) || '', d.trang_thai]) }; }],
+    ['thong-ke-tb', 'Thiết bị: danh mục, kiểm định, sử dụng', 'Thống kê sử dụng từng thiết bị (nhật ký QR5)', 'Từng thiết bị: số lượt, số giờ sử dụng (QR5), tỷ lệ khai thác, lượt cho mượn, hỏng – sửa – kiểm định – trong khoảng thời gian chọn',
+      async (k) => { const r = await api('bc_tb_ky', { tu: k.tu, den: k.den }), t = r.tong;
+        return { tieuDe: 'THỐNG KÊ TÌNH HÌNH SỬ DỤNG THIẾT BỊ PHÒNG THÍ NGHIỆM', cot: ['Thiết bị', 'Mã tài sản', 'Phòng', { ten: 'Lượt sử dụng (QR5)', so: 1 }, { ten: 'Giờ sử dụng', so: 1 }, { ten: 'Tỷ lệ khai thác (%)', so: 1 },
+          { ten: 'Lượt cho mượn', so: 1 }, { ten: 'Báo hỏng', so: 1 }, { ten: 'Sửa chữa', so: 1 }, { ten: 'Kiểm định', so: 1 }, 'Tình trạng'],
+          dong: r.ds.map(x => [x.ten, x.ma_ts, x.phong, x.so_lan, x.so_gio, x.ty_le, x.so_muon, x.hong, x.sua, x.kiem_dinh, x.tinh_trang])
+            .concat(r.ds.length ? [['Tổng: ' + t.co_dung + ' / ' + t.so_tb + ' thiết bị có sử dụng', '', '', t.so_lan, t.so_gio, '', t.so_muon, t.hong, t.sua, t.kiem_dinh, '']] : []),
+          ghiChu: 'Lượt, giờ sử dụng tính từ nhật ký QR5 đã kết thúc (kể cả nhật ký tự tạo khi giao thiết bị theo đơn QR1). Tỷ lệ khai thác = giờ sử dụng / (' + r.ngay_lam_viec + ' ngày làm việc × ' + r.gio_ngay + ' giờ). Lượt cho mượn gồm đơn QR1, QR2.' }; }],
     ['chia-khoa', 'Phòng thí nghiệm, phòng thực hành', 'Sổ theo dõi chìa khóa – cửa phòng', 'Giao – nhận chìa, mở / khóa cửa, cửa đã mở sẵn (GV, Bảo vệ), ghi chú sinh viên đến trễ / không đến – trong khoảng thời gian chọn',
       async (k) => { const s = await api('cua_so', { tu: k.tu, den: k.den });
         return { tieuDe: 'SỔ THEO DÕI CHÌA KHÓA – CỬA PHÒNG THÍ NGHIỆM', cot: ['Ngày', 'Giờ', 'Phòng', 'Nội dung', 'Người mượn / liên quan', 'Mã đơn', 'Người ghi'],
